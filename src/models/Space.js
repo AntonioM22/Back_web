@@ -1,0 +1,21 @@
+module.exports = (sequelize, DataTypes) => {
+    const Space = sequelize.define('Space', {
+        coordinate_x: DataTypes.INTEGER,
+        coordinate_y: DataTypes.INTEGER,
+        cardid: DataTypes.INTEGER,
+        gameid: {
+            type: DataTypes.INTEGER,
+            allowNull: false
+        }
+    });
+
+    Space.associate = models => {
+        Space.belongsTo(models.DataGame, {
+            foreignKey: 'dataId',
+            as: 'data'
+        });
+        Space.hasOne(models.Card);
+    };
+    
+    return Space;
+};

@@ -5,8 +5,7 @@ const db = require('./src/models');
 const HelloWorldRoutes = require('./src/routes/Hola_mundo');
 app.use(HelloWorldRoutes.routes()).use(HelloWorldRoutes.allowedMethods());
 
-const port = 3002;
-// process.env.PORT || 3002;
+const port = process.env.PORT || 3002;
 
 db.sequelize.sync().then(() => {
   app.listen(port, () => {
