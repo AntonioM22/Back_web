@@ -13,13 +13,13 @@ module.exports = (sequelize, DataTypes) => {
     });
 
     Card.associate = models => {
-        Card.belongsTo(models.User, {
+        Card.belongsTo(models.Game, {
             foreignKey: 'gameId',
-            as: 'game'
+            onDelete: 'CASCADE'
         });
         Card.belongsTo(models.User, {
             foreignKey: 'userId',
-            as: 'user'
+            onDelete: 'CASCADE'
         });
         Card.belongsTo(models.Space)
     };

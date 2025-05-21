@@ -1,5 +1,5 @@
 const Router = require('@koa/router');
-const { Game, User, Request } = require('../models');
+const { Game, User, Request, DataGame } = require('../models');
 
 const router = new Router();
 
@@ -24,6 +24,42 @@ router.post('/newgames', async (ctx) => {
     const game = await Game.create(ctx.request.body);
     ctx.status = 201;
     ctx.body = { game };
+
+    const existing = await Model.findOne({
+      where: {
+        GameId: game.id
+      }
+    });
+
+    if (!existing) {
+      const solicitud = await DataGame.create({
+        GameId: game.id
+      });
+      solicitudes.push(solicitud);
+    }
+
+  } catch (error) {
+    console.error('Error:', error);
+    ctx.status = 500;
+    ctx.body = { message: 'Internal server error' };
+  }
+});
+
+router.put('/game/:id', async (ctx) => {
+  try {
+    const gameId = ctx.params.id;
+    const game = await Game.findByPk(gameId);
+
+    if (!user) {
+      ctx.status = 404;
+      ctx.body = { message: 'Game not found' };
+      return;
+    }
+
+    await game.update(ctx.request.body);
+    ctx.body = { game };
+    ctx.status = 200;
+    
   } catch (error) {
     console.error('Error:', error);
     ctx.status = 500;
@@ -124,6 +160,21 @@ router.put('/leavegame/:id', async (ctx) => {
 
     ctx.status = 200;
     ctx.body = { message: 'Users removed from the game', updatedGame };
+  } catch (error) {
+    console.error('Error:', error);
+    ctx.status = 500;
+    ctx.body = { message: 'Internal server error' };
+  }
+});
+
+router.delete('/game/:id/delete', async (ctx) => {
+  try {
+    const gameId = ctx.params.id;
+    const game = await Game.findByPk(gameId);
+
+    await game.destroy();
+    ctx.body = { message: 'Game deleted' };
+    ctx.status = 200;
   } catch (error) {
     console.error('Error:', error);
     ctx.status = 500;

@@ -12,7 +12,7 @@ module.exports = (sequelize, DataTypes) => {
     Space.associate = models => {
         Space.belongsTo(models.DataGame, {
             foreignKey: 'dataId',
-            as: 'data'
+            onDelete: 'CASCADE'
         });
         Space.hasOne(models.Card);
     };
