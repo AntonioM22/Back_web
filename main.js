@@ -1,9 +1,16 @@
 const Koa = require('koa');
 const app = new Koa();
 const db = require('./src/models');
+const bodyParser = require('koa-bodyparser');
 
-const HelloWorldRoutes = require('./src/routes/Hola_mundo');
-app.use(HelloWorldRoutes.routes()).use(HelloWorldRoutes.allowedMethods());
+app.use(bodyParser());
+
+const GamesRoutes = require('./src/routes/Game');
+app.use(GamesRoutes.routes()).use(GamesRoutes.allowedMethods());
+const UsersRoutes = require('./src/routes/User');
+app.use(UsersRoutes.routes()).use(UsersRoutes.allowedMethods());
+const RequestsRoutes = require('./src/routes/Request');
+app.use(RequestsRoutes.routes()).use(RequestsRoutes.allowedMethods());
 
 const port = process.env.PORT || 3002;
 

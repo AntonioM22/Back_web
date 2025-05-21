@@ -9,7 +9,7 @@ module.exports = (sequelize, DataTypes) => {
     User.associate = models => {
     User.belongsToMany(models.Game, { through: 'UserGroups' });
     User.hasMany(models.Game);
-    User.hasMany(models.Application);
+    User.hasMany(models.Request);
     User.hasMany(models.Card)
 };
   return User;

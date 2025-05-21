@@ -16,7 +16,7 @@ module.exports = (sequelize, DataTypes) => {
             as: 'creator'
         });
         Game.hasOne(models.DataGame);
-        Game.hasMany(models.Application);
+        Game.hasMany(models.Request);
         Game.hasMany(models.Card);
     };
     
