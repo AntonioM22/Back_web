@@ -3,6 +3,10 @@ module.exports = (sequelize, DataTypes) => {
         estate: DataTypes.STRING,
         privacy: DataTypes.BOOLEAN,
         name: DataTypes.STRING,
+        size: {
+            type: DataTypes.INTEGER,
+            allowNull: false
+        },
         creatorId: {
             type: DataTypes.INTEGER,
             allowNull: false
@@ -13,7 +17,7 @@ module.exports = (sequelize, DataTypes) => {
         Game.belongsToMany(models.User, { through: 'UserGames' });
         Game.belongsTo(models.User, {
             foreignKey: 'creatorId',
-            as: 'creator'
+            onDelete: 'CASCADE'
         });
         Game.hasOne(models.DataGame);
         Game.hasMany(models.Request);

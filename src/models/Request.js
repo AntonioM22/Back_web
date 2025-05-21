@@ -28,11 +28,11 @@ module.exports = (sequelize, DataTypes) => {
     Request.associate = models => {
         Request.belongsTo(models.User, {
             foreignKey: 'userId',
-            as: 'user'
+            onDelete: 'CASCADE'
         });
         Request.belongsTo(models.Game, {
             foreignKey: 'gameId',
-            as: 'game'
+            onDelete: 'CASCADE'
         })
     };
     
