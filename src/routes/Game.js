@@ -1,6 +1,5 @@
 const Router = require('@koa/router');
-const { Game, User, Request, DataGame } = require('../models');
-
+const { Game, User, Request, DataGame, Card, Space } = require('../models');
 const router = new Router();
 
 router.get('/games', async (ctx) => {
@@ -12,6 +11,8 @@ router.get('/games', async (ctx) => {
   }
 });
     ctx.body = { games };
+    ctx.status = 200;
+
   } catch (error) {
     console.error('Error:', error);
     ctx.status = 500;
@@ -21,22 +22,48 @@ router.get('/games', async (ctx) => {
 
 router.post('/newgames', async (ctx) => {
   try {
+
     const game = await Game.create(ctx.request.body);
-    ctx.status = 201;
-    ctx.body = { game };
 
-    const existing = await Model.findOne({
-      where: {
-        GameId: game.id
-      }
-    });
+    let data = await DataGame.findOne({ where: { GameId: game.id } });
 
-    if (!existing) {
-      const solicitud = await DataGame.create({
-        GameId: game.id
+    if (!data) {
+      data = await DataGame.create({
+        GameId: game.id,
+        jugadoresId: [game.creatorId]
       });
-      solicitudes.push(solicitud);
+
+      const size = game.size;
+      const cards = [];
+      const spaces = [];
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const card = await Card.create({
+            gameid: game.id,
+          });
+
+          cards.push(card);
+
+          const space = await Space.create({
+            gameId: game.id,
+            coordinate_x: x,
+            coordinate_y: y,
+            cardId: card.id,
+            dataId: data.id
+          });
+
+          spaces.push(space);
+        }
+      }
     }
+
+    ctx.status = 201;
+    ctx.body = {
+      message: 'Game created',
+      gameId: game.id,
+      dataId: data.id
+    };
 
   } catch (error) {
     console.error('Error:', error);
@@ -50,7 +77,7 @@ router.put('/game/:id', async (ctx) => {
     const gameId = ctx.params.id;
     const game = await Game.findByPk(gameId);
 
-    if (!user) {
+    if (!game) {
       ctx.status = 404;
       ctx.body = { message: 'Game not found' };
       return;
@@ -67,7 +94,7 @@ router.put('/game/:id', async (ctx) => {
   }
 });
 
-router.put('/entergame/:id', async (ctx) => {
+router.put('/accessgame/:id', async (ctx) => {
   try {
     const gameId = ctx.params.id;
     const { userIds } = ctx.request.body;

@@ -9,6 +9,8 @@ router.get('/request/:id', async (ctx) => {
     });
 
     ctx.body = { requests };
+    ctx.status = 200;
+
   } catch (error) {
     console.error('Error:', error);
     ctx.status = 500;
@@ -30,7 +32,6 @@ router.put('/request/:id/accept', async (ctx) => {
     request.estate = 'aceptada';
     await request.save();
 
-    // Agrega al usuario al juego
     const game = await Game.findByPk(request.gameId);
     const user = await User.findByPk(request.userId);
 
@@ -60,7 +61,10 @@ router.put('/request/:id/reject', async (ctx) => {
     request.estate = 'rechazada';
     await request.save();
 
-    // Agrega al usuario al juego
+    const game = await Game.findByPk(request.gameId);
+    const user = await User.findByPk(request.userId);
+
+    await game.removeUser(user);
 
     ctx.status = 200;
     ctx.body = { message: 'Request reject' };

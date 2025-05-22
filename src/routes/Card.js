@@ -2,13 +2,32 @@ const Router = require('@koa/router');
 const { Card } = require('../models'); 
 const router = new Router();
 
-router.get('/card/:id', async (ctx) => {
+router.get('/card/:id_game', async (ctx) => {
   try {
     const cards = await Card.findAll({
-      where: { gameid: ctx.params.id }
+      where: { gameid: ctx.params.id_game }
     });
 
     ctx.body = { cards };
+  } catch (error) {
+    console.error('Error:', error);
+    ctx.status = 500;
+    ctx.body = { message: 'Internal server error' };
+  }
+});
+
+router.get('/card/:id_game/:id_user', async (ctx) => {
+  try {
+    const cards = await Card.findAll({
+      where: { 
+        gameId: ctx.params.id_game, 
+        ownerid: ctx.params.id_user 
+      }
+    });
+
+    ctx.body = { cards };
+    ctx.status = 200;
+    
   } catch (error) {
     console.error('Error:', error);
     ctx.status = 500;

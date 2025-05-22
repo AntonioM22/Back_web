@@ -3,7 +3,7 @@ module.exports = (sequelize, DataTypes) => {
         coordinate_x: DataTypes.INTEGER,
         coordinate_y: DataTypes.INTEGER,
         cardid: DataTypes.INTEGER,
-        gameid: {
+        dataid: {
             type: DataTypes.INTEGER,
             allowNull: false
         }
