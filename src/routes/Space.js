@@ -5,7 +5,7 @@ const router = new Router();
 router.get('/space/:id', async (ctx) => {
   try {
     const spaces = await Space.findAll({
-      where: { gameid: ctx.params.id }
+      where: { dataId: ctx.params.id }
     });
 
     ctx.body = { spaces };

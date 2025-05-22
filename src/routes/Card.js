@@ -5,7 +5,7 @@ const router = new Router();
 router.get('/card/:id_game', async (ctx) => {
   try {
     const cards = await Card.findAll({
-      where: { gameid: ctx.params.id_game }
+      where: { gameId: ctx.params.id_game }
     });
 
     ctx.body = { cards };
@@ -21,7 +21,7 @@ router.get('/card/:id_game/:id_user', async (ctx) => {
     const cards = await Card.findAll({
       where: { 
         gameId: ctx.params.id_game, 
-        ownerid: ctx.params.id_user 
+        ownerId: ctx.params.id_user 
       }
     });
 

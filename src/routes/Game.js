@@ -20,7 +20,7 @@ router.get('/games', async (ctx) => {
   }
 });
 
-router.post('/newgames', async (ctx) => {
+router.post('/newgame', async (ctx) => {
   try {
 
     const game = await Game.create(ctx.request.body);
@@ -40,7 +40,7 @@ router.post('/newgames', async (ctx) => {
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
           const card = await Card.create({
-            gameid: game.id,
+            gameId: game.id,
           });
 
           cards.push(card);
