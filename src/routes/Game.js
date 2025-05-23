@@ -255,8 +255,8 @@ router.delete('/game/:id/delete', async (ctx) => {
 
 // Endpoints de lógica de juego (sin lógica de cartas específica)
 
-// POST /game/:gameId/user/:userId/use-card/:cardId - Usar una carta en el contexto del juego (asume acierto automático)
-router.post('/game/:gameId/user/:userId/use-card/:cardId', async (ctx) => {
+// PUT /game/:gameId/user/:userId/use-card/:cardId - Usar una carta en el contexto del juego (asume acierto automático)
+router.put('/game/:gameId/user/:userId/use-card/:cardId', async (ctx) => {
   try {
     const { gameId, userId, cardId } = ctx.params;
     const { Card, DataGame } = ctx.models || require('../models');

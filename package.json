@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "repository": "https://github.com/IIC2513/NN3_back_s2.git",
-  "author": "Antonio Manriquez <antoniomanriquezzc@uc.cl>",
+  "author": "Martín Godoy <martin.godoy@uc.cl>, Antonio Manriquez <antoniomanriquezzc@uc.cl>",
   "license": "MIT",
   "scripts": {
     "dev": "nodemon src/index.js",

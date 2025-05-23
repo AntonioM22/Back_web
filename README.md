@@ -24,7 +24,7 @@ Backend para un juego de cartas tipo memorice, desarrollado en Node.js con Koa y
 - `POST /games`: Crear partida con dos jugadores y cartas aleatorias.
 - `GET /game/:id/users`: Ver usuarios de una partida.
 - `GET /game/:gameId/user/:userId/cards`: Ver cartas de un usuario en una partida.
-- `POST /game/:gameId/user/:userId/use-card/:cardId`: Usar carta (valida turno, puntos, suma puntos, avanza turno, detecta victoria).
+- `PUT /game/:gameId/user/:userId/use-card/:cardId`: Usar carta (valida turno, puntos, suma puntos, avanza turno, detecta victoria).
 - `GET /data/:id/status`: Ver estado de la partida (turno, puntos, ganador).
 - Otros endpoints: gestión de solicitudes, tablero (futuro), etc.
 
@@ -107,7 +107,7 @@ GET http://localhost:3002/game/1/user/1/cards
 
 ### 5. Usar una carta (sumar puntos y avanzar turno)
 ```http
-POST http://localhost:3002/game/1/user/1/use-card/1
+PUT http://localhost:3002/game/1/user/1/use-card/1
 ```
 
 ### 6. Ver estado del juego
