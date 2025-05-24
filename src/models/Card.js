@@ -4,7 +4,7 @@ module.exports = (sequelize, DataTypes) => {
         efect: DataTypes.STRING,
         estate: DataTypes.STRING,
         cost: DataTypes.INTEGER,
-        ownerid: DataTypes.STRING,
+        ownerId: DataTypes.STRING,
         gameId: {
             type: DataTypes.INTEGER,
             allowNull: false

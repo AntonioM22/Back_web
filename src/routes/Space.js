@@ -5,10 +5,12 @@ const router = new Router();
 router.get('/space/:id', async (ctx) => {
   try {
     const spaces = await Space.findAll({
-      where: { gameid: ctx.params.id }
+      where: { dataId: ctx.params.id }
     });
 
     ctx.body = { spaces };
+    ctx.status = 200
+    
   } catch (error) {
     console.error('Error:', error);
     ctx.status = 500;
@@ -28,7 +30,7 @@ router.put('/space/:id', async (ctx) => {
     }
 
     await space.update(ctx.request.body);
-    ctx.body = { data };
+    ctx.body = { space };
     ctx.status = 200;
     
   } catch (error) {
