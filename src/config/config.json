@@ -13,11 +13,15 @@
     "host": "db",
     "dialect": "postgres"
   },
-    "production": {
-        "username": "user",
-        "password": "password",
-        "database": "mydb",
-        "host": "db",
-        "dialect": "postgres"
+  "production": {
+    "use_env_variable": "DATABASE_URL",
+    "dialect": "postgres",
+    "dialectOptions": {
+      "ssl": {
+        "require": true,
+        "rejectUnauthorized": false
+      }
     }
+  }
 }
+

@@ -7,10 +7,25 @@ app.use(bodyParser());
 
 const GamesRoutes = require('./src/routes/Game');
 app.use(GamesRoutes.routes()).use(GamesRoutes.allowedMethods());
+
 const UsersRoutes = require('./src/routes/User');
 app.use(UsersRoutes.routes()).use(UsersRoutes.allowedMethods());
+
 const RequestsRoutes = require('./src/routes/Request');
 app.use(RequestsRoutes.routes()).use(RequestsRoutes.allowedMethods());
+const DataGameRoutes = require('./src/routes/DataGame');
+app.use(DataGameRoutes.routes()).use(DataGameRoutes.allowedMethods());
+const CardRoutes = require('./src/routes/Card');
+app.use(CardRoutes.routes()).use(CardRoutes.allowedMethods());
+
+const CardRoutes = require('./src/routes/Card');
+app.use(CardRoutes.routes()).use(CardRoutes.allowedMethods());
+
+const DataGameRoutes = require('./src/routes/DataGame');
+app.use(DataGameRoutes.routes()).use(DataGameRoutes.allowedMethods());
+
+const SpaceRoutes = require('./src/routes/Space');
+app.use(SpaceRoutes.routes()).use(SpaceRoutes.allowedMethods());
 
 const port = process.env.PORT || 3002;
 
