@@ -9,7 +9,8 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.INTEGER,
             allowNull: false
         },
-        description: DataTypes.STRING
+        description: DataTypes.STRING,
+        type: DataTypes.STRING // 'trampa', 'ataque', 'defensa', etc.
     });
 
     Card.associate = models => {
