@@ -1,7 +1,6 @@
 const Router = require('@koa/router');
 const { Card } = require('../models'); 
 const router = new Router();
-
 // Mantener solo endpoints de cartas y cartas trampa en este archivo
 
 // GET /card/:id - Obtener cartas por gameId (corregir a gameId y userId si es necesario)

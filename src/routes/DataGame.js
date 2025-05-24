@@ -1,13 +1,15 @@
 const Router = require('@koa/router');
-const { DataGame } = require('../models'); 
+const { DataGame} = require('../models'); 
 const router = new Router();
 
 router.get('/data/:id', async (ctx) => {
   try {
     const id = ctx.params.id;
-    const data = await DataGame.findByPk(id);
+    const data = await DataGame.findAll({
+      where: { GameId: ctx.params.id }
+    });
 
-    if (!data) {
+    if (data.length === 0) {
       ctx.status = 404;
       ctx.body = { message: 'Data not found' };
       return;

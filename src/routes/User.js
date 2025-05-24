@@ -7,6 +7,7 @@ router.get('/users', async (ctx) => {
   try {
     const users = await User.findAll();
     ctx.body = { users };
+    ctx.status = 200;
   } catch (error) {
     console.error('Error:', error);
     ctx.status = 500;
