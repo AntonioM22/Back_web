@@ -2,6 +2,7 @@
 
 ## Descripción general
 Backend para un juego de cartas tipo memorice, desarrollado en Node.js con Koa y Sequelize, que permite partidas por turnos entre dos jugadores. El sistema gestiona usuarios, partidas, asignación de cartas, turnos, puntos y condición de victoria. Pensado para ser consumido por un frontend o testeado vía Postman/curl.
+Render: https://nn3-back-s2.onrender.com
 
 ## Estructura del proyecto
 - `main.js`: Punto de entrada del servidor Koa.
