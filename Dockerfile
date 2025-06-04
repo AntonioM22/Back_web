@@ -1,4 +1,4 @@
-# Dockerfile
+# Dockerfile 
 From node:18-alpine
 
 WORKDIR /user/src/app
@@ -15,4 +15,11 @@ RUN npm install -g nodemon
 # Expone el puerto
 EXPOSE 3002
 
-CMD ["nodemon", "--legacy-watch", "main.js"]
+ENV NODE_ENV development
+
+CMD ["node", "main.js"]
+ 
+# Comandos utiles
+# npx sequelize dp:drop
+# npx sequelize db:migrate
+# "--config config/config.js

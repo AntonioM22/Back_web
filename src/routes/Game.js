@@ -45,14 +45,34 @@ router.get('/game/:id', async (ctx) => {
 });
 
 // Obtener usuarios de un juego
-router.get('/game/:id/users', async (ctx) => {
+router.get('/game/:gameId/user/:userId', async (ctx) => {
   try {
-    const gameId = ctx.params.id;
+    const { gameId, userId } = ctx.params;
+
     const game = await Game.findByPk(gameId);
     if (!game) {
       ctx.status = 404;
       ctx.body = { message: 'Game not found' };
       return;
+    }
+
+    const users = await game.getUsers();
+    const user = users.find(u => u.id === parseInt(userId));
+
+    if (!user) {
+      ctx.status = 404;
+      ctx.body = { message: 'User not found in this game' };
+      return;
+    }
+
+    ctx.status = 200;
+    ctx.body = { user };
+  } catch (error) {
+    console.error('Error:', error);
+    ctx.status = 500;
+    ctx.body = { message: 'Internal server error' };
+  }
+});
 
 router.post('/newgame', async (ctx) => {
   try {
