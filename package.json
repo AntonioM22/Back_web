@@ -6,7 +6,7 @@
   "author": "Martín Godoy <martin.godoy@uc.cl>, Antonio Manriquez <antoniomanriquezzc@uc.cl>",
   "license": "MIT",
   "scripts": {
-    "dev": "nodemon src/index.js",
+    "dev": "nodemon main.js",
     "start": "node main.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
