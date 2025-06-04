@@ -1,5 +1,5 @@
-# Dockerfile.dev
-FROM node:18-alpine
+# Dockerfile
+From node:18-alpine
 
 WORKDIR /user/src/app
 
