@@ -53,6 +53,17 @@ router.get('/game/:id/users', async (ctx) => {
       ctx.status = 404;
       ctx.body = { message: 'Game not found' };
       return;
+    }
+    await game.update(ctx.request.body);
+    ctx.body = { game };
+    ctx.status = 200;
+    
+  } catch (error) {
+    console.error('Error:', error);
+    ctx.status = 500;
+    ctx.body = { message: 'Internal server error' };
+  }
+});
 
 router.post('/newgame', async (ctx) => {
   try {
