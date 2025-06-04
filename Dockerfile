@@ -13,7 +13,7 @@ EXPOSE 3002
 
 ENV NODE_ENV development
 
-CMD ["nodemon", "main.js"]
+CMD ["node", "main.js"]
  
 # Comandos utiles
 # npx sequelize dp:drop
