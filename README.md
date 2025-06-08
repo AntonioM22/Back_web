@@ -125,7 +125,11 @@ GET http://localhost:3002/data/1/status
 
 ---
 
-**Última actualización:** 23 de mayo de 2025
+**Última actualización:** 08 de junio de 2025
+
+---
+
+**Consideraciones a futuro** En la intalacion de @koa/cors se detecto "3 low severity vulnerabilities"
 
 ---
 
