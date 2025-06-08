@@ -3,6 +3,14 @@ const app = new Koa();
 const db = require('./src/models');
 const bodyParser = require('koa-bodyparser');
 
+const cors = require('@koa/cors');
+
+app.use(cors({
+  // origin: '*',
+   origin: 'http://localhost:3000',
+  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], // Métodos permitidos
+}));
+
 app.use(bodyParser());
 
 const GamesRoutes = require('./src/routes/Game');
