@@ -13,7 +13,6 @@ app.use(cors({
   allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], // Métodos permitidos
 }));
 
-
 app.use(bodyParser());
 
 const GamesRoutes = require('./src/routes/Game');
