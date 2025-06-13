@@ -3,6 +3,7 @@ const app = new Koa();
 const db = require('./src/models');
 const bodyParser = require('koa-bodyparser');
 
+require('dotenv').config();
 app.use(bodyParser());
 
 const GamesRoutes = require('./src/routes/Game');
@@ -22,6 +23,9 @@ app.use(CardRoutes.routes()).use(CardRoutes.allowedMethods());
 
 const SpaceRoutes = require('./src/routes/Space');
 app.use(SpaceRoutes.routes()).use(SpaceRoutes.allowedMethods());
+
+const auth = require('./src/routes/auth');
+app.use(auth.routes()).use(auth.allowedMethods());
 
 const port = process.env.PORT || 3002;
 
