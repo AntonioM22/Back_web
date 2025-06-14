@@ -97,7 +97,9 @@ router.post('/newgame', authMiddleware, async (ctx) => {
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
           const card = await Card.create({
+            name: 'Prueba',
             gameId: game.id,
+            image: '/images/cards/card1.png'
           });
 
           cards.push(card);

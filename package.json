@@ -25,6 +25,7 @@
     "koa-logger": "^3.2.1",
     "koa-orm": "^3.2.1",
     "koa-router": "^13.0.1",
+    "koa-static": "^5.0.0",
     "pg": "^8.16.0",
     "sequelize": "^6.37.7"
   },

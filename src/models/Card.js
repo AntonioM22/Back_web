@@ -10,6 +10,7 @@ module.exports = (sequelize, DataTypes) => {
         },
         state: {
             type: DataTypes.STRING,
+            defaultValue: 'nueva',
             allowNull: false,
         },
         cost: {
@@ -31,8 +32,9 @@ module.exports = (sequelize, DataTypes) => {
         type: {
             type: DataTypes.STRING,
             allowNull: false,
+            defaultValue: 'normal',
             validate: {
-                isIn: [['ataque', 'defensa', 'trampa']]
+                isIn: [['ataque', 'defensa', 'trampa', 'normal']]
                 }
             },
         image: {

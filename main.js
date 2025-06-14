@@ -1,5 +1,7 @@
 const Koa = require('koa');
 const app = new Koa();
+const serve = require('koa-static');
+const path = require('path');
 const db = require('./src/models');
 const bodyParser = require('koa-bodyparser');
 
@@ -15,6 +17,7 @@ app.use(cors({
   allowHeaders: ['Content-Type', 'Authorization']
 }));
 
+app.use(serve(path.join(__dirname, 'public')));
 app.use(bodyParser());
 
 const GamesRoutes = require('./src/routes/Game');
