@@ -26,7 +26,7 @@ router.post('/login', async (ctx) => {
     }
     const userData = {
     id: user.id,
-    username: user.username,
+    name: user.name,
     email: user.email
     };
 
