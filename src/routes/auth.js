@@ -1,7 +1,7 @@
 const Router = require('@koa/router');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const { Usuario } = require('../models');
+const { User } = require('../models');
 
 const router = new Router();
 const SECRET = process.env.JWT_SECRET;
@@ -10,7 +10,7 @@ router.post('/login', async (ctx) => {
   try {
     const { email, password } = ctx.request.body;
 
-    const user = await Usuario.findOne({ where: { email } });
+    const user = await User.findOne({ where: { email } });
 
     if (!user) {
       ctx.status = 401;
@@ -30,7 +30,7 @@ router.post('/login', async (ctx) => {
   } catch (error) {
     console.error('Error en /login:', error);
     ctx.status = 500;
-    ctx.body = { message: error.message };
+    ctx.body = { message: 'Error interno del servidor' };
   }
 });
 

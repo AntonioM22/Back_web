@@ -1,5 +1,6 @@
 const Router = require('@koa/router');
 const { Game, User, Request, DataGame, Card, Space } = require('../models');
+const authMiddleware = require('../middleware/authMiddleware');
 const router = new Router();
 
 router.get('/games', async (ctx) => {
@@ -74,10 +75,12 @@ router.get('/game/:gameId/user/:userId', async (ctx) => {
   }
 });
 
-router.post('/newgame', async (ctx) => {
+router.post('/newgame', authMiddleware, async (ctx) => {
   try {
-
-    const game = await Game.create(ctx.request.body);
+    const { name, size, privacy} = ctx.request.body;
+    const creatorId = ctx.state.user.id;
+    const estate = 'nueva';
+    const game = await Game.create({ name, size, privacy, creatorId, estate });
 
     let data = await DataGame.findOne({ where: { GameId: game.id } });
 

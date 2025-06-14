@@ -9,8 +9,10 @@ const cors = require('@koa/cors');
 
 app.use(cors({
   // origin: '*',
-   origin: 'http://localhost:3000',
-  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], // Métodos permitidos
+  origin: 'http://localhost:3000',
+  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  credentials: true,
+  allowHeaders: ['Content-Type', 'Authorization']
 }));
 
 app.use(bodyParser());
