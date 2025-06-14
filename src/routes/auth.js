@@ -24,8 +24,13 @@ router.post('/login', async (ctx) => {
       ctx.body = { message: 'Contraseña incorrecta' };
       return;
     }
+    const userData = {
+    id: user.id,
+    username: user.username,
+    email: user.email
+    };
 
-    const token = jwt.sign({ id: user.id, email: user.email }, SECRET, { expiresIn: '24h' });
+    const token = jwt.sign(userData, SECRET, { expiresIn: '24h' });
     ctx.body = { token };
   } catch (error) {
     console.error('Error en /login:', error);
