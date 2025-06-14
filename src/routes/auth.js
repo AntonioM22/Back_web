@@ -28,8 +28,6 @@ router.post('/login', async (ctx) => {
   ctx.body = { token };
 });
 
-module.exports = router;
-
 export function isAuthenticated(){
   return !!localStorage.getItem('token');
 };
@@ -38,3 +36,5 @@ export function logout() {
   localStorage.removeItem('token');
   window.location.href = '/login';
 }
+
+module.exports = router;
