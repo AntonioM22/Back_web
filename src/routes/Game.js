@@ -79,8 +79,8 @@ router.post('/newgame', authMiddleware, async (ctx) => {
   try {
     const { name, size, privacy} = ctx.request.body;
     const creatorId = ctx.state.user.id;
-    const estate = 'nueva';
-    const game = await Game.create({ name, size, privacy, creatorId, estate });
+    const state = 'nueva';
+    const game = await Game.create({ name, size, privacy, creatorId, state });
 
     let data = await DataGame.findOne({ where: { GameId: game.id } });
 
@@ -128,22 +128,22 @@ router.post('/newgame', authMiddleware, async (ctx) => {
 // Corregir endpoint de creación de juego a POST /games
 router.post('/games', async (ctx) => {
   try {
-    const { name, size, creatorId, privacy, estate, playerIds } = ctx.request.body;
+    const { name, size, creatorId, privacy, state, playerIds } = ctx.request.body;
     if (!name || !size || !creatorId || !playerIds || playerIds.length !== 2) {
       ctx.status = 400;
       ctx.body = { message: 'Missing required fields or playerIds must be array of 2' };
       return;
     }
-    const game = await Game.create({ name, size, creatorId, privacy, estate });
+    const game = await Game.create({ name, size, creatorId, privacy, state });
     const { User, Card, DataGame } = require('../models');
     const players = await User.findAll({ where: { id: playerIds } });
     await game.addUsers(players);
     const dataGame = await DataGame.create({ GameId: game.id, jugadoresId: playerIds, turn: 0, puntos: [5,5] });
     // Cartas base con costos
     const cartasBase = [
-      { name: 'Ataque', efect: 'Ataca', estate: 'nueva', cost: 2, description: 'Carta de ataque', type: 'ataque' },
-      { name: 'Defensa', efect: 'Defiende', estate: 'nueva', cost: 2, description: 'Carta de defensa', type: 'defensa' },
-      { name: 'Trampa', efect: 'Trampa', estate: 'nueva', cost: 1, description: 'Carta trampa', type: 'trampa' }
+      { name: 'Ataque', efect: 'Ataca', state: 'nueva', cost: 2, description: 'Carta de ataque', type: 'ataque' },
+      { name: 'Defensa', efect: 'Defiende', state: 'nueva', cost: 2, description: 'Carta de defensa', type: 'defensa' },
+      { name: 'Trampa', efect: 'Trampa', state: 'nueva', cost: 1, description: 'Carta trampa', type: 'trampa' }
     ];
     // Repartir cartas al azar a cada jugador, máximo 5 puntos en total
     const maxPuntos = 5;
@@ -233,7 +233,7 @@ router.put('/accessgame/:id', async (ctx) => {
           const solicitud = await Request.create({
             userId: user.id,
             gameId: game.id,
-            estate: 'pendiente'
+            state: 'pendiente'
           });
           solicitudes.push(solicitud);
         }
@@ -372,7 +372,7 @@ router.put('/game/:gameId/user/:userId/use-card/:cardId', async (ctx) => {
     updateObj.turn = nextTurn;
     await dataGame.update(updateObj);
     // Marcar carta como usada
-    await card.update({ estate: 'usada' });
+    await card.update({ state: 'usada' });
     ctx.status = 200;
     ctx.body = {
       message: ganador ? `¡Jugador ${userId} ha ganado la partida!` : 'Card used in game context, turn advanced',

@@ -1,10 +1,7 @@
 const Router = require('@koa/router');
 const { User } = require('../models');
-const bcrypt = require('bcrypt');
 
 const router = new Router();
-
-const saltRounds = 10;
 
 router.get('/users', async (ctx) => {
   try {
@@ -41,9 +38,8 @@ router.post('/newuser', async (ctx) => {
       ctx.body = { message: 'Missing required field: password', body: ctx.request.body };
       return;
     }
-    const hashedPassword = await bcrypt.hash(password, saltRounds)
 
-    const user = await User.create({ role, name, email, password: hashedPassword });
+    const user = await User.create({ role, name, email, password });
     ctx.status = 201;
     ctx.body = { user };
   } catch (error) {

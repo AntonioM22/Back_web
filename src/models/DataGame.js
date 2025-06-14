@@ -1,8 +1,14 @@
 module.exports = (sequelize, DataTypes) => {
     const DataGame = sequelize.define('DataGame', {
-        turn: DataTypes.INTEGER,
-        puntos: DataTypes.ARRAY(DataTypes.FLOAT), // ahora puede ser float
-        ganador: DataTypes.INTEGER, // id del jugador ganador
+        turn: {
+            type: DataTypes.INTEGER,
+            allowNull: true
+            },
+        puntos: {
+            type: DataTypes.ARRAY(DataTypes.FLOAT),
+            allowNull: false,
+        },
+        ganador: DataTypes.INTEGER,
         jugadoresId: {
             type: DataTypes.ARRAY(DataTypes.INTEGER),
             allowNull: false

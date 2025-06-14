@@ -1,16 +1,44 @@
 module.exports = (sequelize, DataTypes) => {
     const Card = sequelize.define('Card', {
-        name: DataTypes.STRING,
-        efect: DataTypes.STRING,
-        estate: DataTypes.STRING,
-        cost: DataTypes.INTEGER,
-        ownerId: DataTypes.STRING,
+        name: {
+            type: DataTypes.STRING,
+            allowNull: false,
+        },
+        efect: {
+            type: DataTypes.STRING,
+            allowNull: true,
+        },
+        state: {
+            type: DataTypes.STRING,
+            allowNull: false,
+        },
+        cost: {
+            type: DataTypes.INTEGER,
+            allowNull: true,
+        },
+        ownerId: {
+            type: DataTypes.INTEGER,
+            allowNull: true,
+        },
         gameId: {
             type: DataTypes.INTEGER,
             allowNull: false
         },
-        description: DataTypes.STRING,
-        type: DataTypes.STRING // 'trampa', 'ataque', 'defensa', etc.
+        description: {
+            type: DataTypes.STRING,
+            allowNull: true
+        },
+        type: {
+            type: DataTypes.STRING,
+            allowNull: false,
+            validate: {
+                isIn: [['ataque', 'defensa', 'trampa']]
+                }
+            },
+        image: {
+            type: DataTypes.STRING,
+            allowNull: false
+        }
     });
 
     Card.associate = models => {

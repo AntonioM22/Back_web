@@ -1,11 +1,29 @@
 module.exports = (sequelize, DataTypes) => {
     const Game = sequelize.define('Game', {
-        estate: DataTypes.STRING,
-        privacy: DataTypes.BOOLEAN,
-        name: DataTypes.STRING,
+        state: {
+            type: DataTypes.STRING,
+            allowNull: false,
+            defaultValue: 'nueva',
+            validate: {
+                isIn: [['nueva', 'en_juego', 'terminado']]
+                }
+            },
+        privacy: {
+            type: DataTypes.BOOLEAN,
+            allowNull: false,
+            defaultValue: false
+        },
+        name: {
+            type: DataTypes.STRING,
+            allowNull: false
+        },
         size: {
             type: DataTypes.INTEGER,
-            allowNull: false
+            allowNull: false,
+            defaultValue: 4,
+            validate: {
+                isIn: [[4, 5, 6, 7]]
+                }
         },
         creatorId: {
             type: DataTypes.INTEGER,

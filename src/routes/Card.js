@@ -63,7 +63,7 @@ router.post('/card/:id/use', async (ctx) => {
       return;
     }
     // Cambiar estado de la carta a "usada"
-    await card.update({ estate: 'usada' });
+    await card.update({ state: 'usada' });
     ctx.status = 200;
     ctx.body = { message: 'Card used', card };
   } catch (error) {
@@ -83,7 +83,7 @@ router.post('/card/:id/set-trap', async (ctx) => {
       ctx.body = { message: 'Trap card not found' };
       return;
     }
-    await card.update({ estate: 'colocada' });
+    await card.update({ state: 'colocada' });
     ctx.status = 200;
     ctx.body = { message: 'Trap card set', card };
   } catch (error) {
@@ -98,12 +98,12 @@ router.post('/card/:id/activate-trap', async (ctx) => {
   try {
     const cardId = ctx.params.id;
     const card = await Card.findByPk(cardId);
-    if (!card || card.type !== 'trampa' || card.estate !== 'colocada') {
+    if (!card || card.type !== 'trampa' || card.state !== 'colocada') {
       ctx.status = 404;
       ctx.body = { message: 'Trap card not found or not set' };
       return;
     }
-    await card.update({ estate: 'activada' });
+    await card.update({ state: 'activada' });
     ctx.status = 200;
     ctx.body = { message: 'Trap card activated', card };
   } catch (error) {
@@ -117,7 +117,7 @@ router.post('/card/:id/activate-trap', async (ctx) => {
 router.get('/game/:gameId/traps/active', async (ctx) => {
   try {
     const { gameId } = ctx.params;
-    const traps = await Card.findAll({ where: { gameId, type: 'trampa', estate: 'activada' } });
+    const traps = await Card.findAll({ where: { gameId, type: 'trampa', state: 'activada' } });
     ctx.status = 200;
     ctx.body = { traps };
   } catch (error) {
@@ -131,7 +131,7 @@ router.get('/game/:gameId/traps/active', async (ctx) => {
 router.get('/game/:gameId/user/:userId/traps/set', async (ctx) => {
   try {
     const { gameId, userId } = ctx.params;
-    const traps = await Card.findAll({ where: { gameId, userId, type: 'trampa', estate: 'colocada' } });
+    const traps = await Card.findAll({ where: { gameId, userId, type: 'trampa', state: 'colocada' } });
     ctx.status = 200;
     ctx.body = { traps };
   } catch (error) {

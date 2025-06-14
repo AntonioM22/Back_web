@@ -29,7 +29,7 @@ router.put('/request/:id/accept', async (ctx) => {
       return;
     }
 
-    request.estate = 'aceptada';
+    request.state = 'aceptada';
     await request.save();
 
     const game = await Game.findByPk(request.gameId);
@@ -58,7 +58,7 @@ router.put('/request/:id/reject', async (ctx) => {
       return;
     }
 
-    request.estate = 'rechazada';
+    request.state = 'rechazada';
     await request.save();
 
     const game = await Game.findByPk(request.gameId);

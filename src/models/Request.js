@@ -1,6 +1,6 @@
 module.exports = (sequelize, DataTypes) => {
     const Request = sequelize.define('Request', {
-        estate: {
+        state: {
             type: DataTypes.STRING,
             allowNull: false,
             defaultValue: 'pendiente',

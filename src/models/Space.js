@@ -1,8 +1,17 @@
 module.exports = (sequelize, DataTypes) => {
     const Space = sequelize.define('Space', {
-        coordinate_x: DataTypes.INTEGER,
-        coordinate_y: DataTypes.INTEGER,
-        cardId: DataTypes.INTEGER,
+        coordinate_x: {
+            type: DataTypes.INTEGER,
+            allowNull: true
+            },
+        coordinate_y: {
+            type: DataTypes.INTEGER,
+            allowNull: true
+            },
+        cardId: {
+            type: DataTypes.INTEGER,
+            allowNull: false
+            },
         dataId: {
             type: DataTypes.INTEGER,
             allowNull: false
