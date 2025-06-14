@@ -3,15 +3,33 @@ const { Game, User, Request, DataGame, Card, Space } = require('../models');
 const authMiddleware = require('../middleware/authMiddleware');
 const router = new Router();
 
-router.get('/games', async (ctx) => {
+router.get('/games', authMiddleware, async (ctx) => {
+  const userId = ctx.state.user.id;
   try {
     const games = await Game.findAll({
-        include: {
-            model: User,
-            through: { attributes: [] }
-  }
-});
-    ctx.body = { games };
+      include: {
+          model: User,
+          through: { attributes: [] }
+      }
+    });
+
+    const requests = await Request.findAll({
+      where: { userId },
+    });
+
+    const requestedGameIds = requests.map(r => r.gameId);
+
+    const enrichedGames = games.map(game => {
+      const isMember = game.Users.some(user => user.id === userId);
+      const hasRequest = requestedGameIds.includes(game.id);
+      return {
+        ...game.toJSON(),
+        isMember,
+        hasRequest,
+      };
+    });
+
+    ctx.body = { games: enrichedGames };
     ctx.status = 200;
 
   } catch (error) {
@@ -203,10 +221,10 @@ router.put('/game/:id', async (ctx) => {
   }
 });
 
-router.put('/accessgame/:id', async (ctx) => {
+router.post('/accessgame', authMiddleware, async (ctx) => {
   try {
-    const gameId = ctx.params.id;
-    const { userIds } = ctx.request.body;
+    const { gameId } = ctx.request.body;
+    const userIds  = ctx.state.user.id
 
     const game = await Game.findByPk(gameId);
     if (!game) {
@@ -220,7 +238,6 @@ router.put('/accessgame/:id', async (ctx) => {
     });
 
     if (game.privacy) {
-      // Juego privado: crear solicitudes si no existen
       const solicitudes = [];
 
       for (const user of users) {
@@ -241,7 +258,7 @@ router.put('/accessgame/:id', async (ctx) => {
         }
       }
 
-      ctx.status = 201;
+      ctx.status = 200;
       ctx.body = {
         message: 'Solicitudes creadas porque el juego es privado',
         solicitudes

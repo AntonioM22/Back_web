@@ -22,7 +22,7 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: false,
             defaultValue: 4,
             validate: {
-                isIn: [[4, 5, 6, 7]]
+                isIn: [[4, 6, 8]]
                 }
         },
         creatorId: {
