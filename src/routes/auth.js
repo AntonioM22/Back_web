@@ -30,7 +30,7 @@ router.post('/login', async (ctx) => {
   } catch (error) {
     console.error('Error en /login:', error);
     ctx.status = 500;
-    ctx.body = { message: 'Error interno del servidor' };
+    ctx.body = { message: 'Error interno del servidor ', error: error.message };
   }
 });
 
