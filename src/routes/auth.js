@@ -31,7 +31,10 @@ router.post('/login', async (ctx) => {
     };
 
     const token = jwt.sign(userData, SECRET, { expiresIn: '24h' });
-    ctx.body = { token };
+    ctx.body = {
+    token,
+    user: userData
+  };;
   } catch (error) {
     console.error('Error en /login:', error);
     ctx.status = 500;
