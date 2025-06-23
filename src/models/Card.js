@@ -12,6 +12,9 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.STRING,
             defaultValue: 'nueva',
             allowNull: false,
+            validate: {
+                isIn: [['descubierta', 'cubierta', 'mach', 'store', 'con_dueño']]
+            }
         },
         cost: {
             type: DataTypes.INTEGER,
