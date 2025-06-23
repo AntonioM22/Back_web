@@ -44,10 +44,15 @@ router.get('/game/:id', async (ctx) => {
   try {
     const gameId = ctx.params.id;
     const game = await Game.findByPk(gameId, {
-      include: {
-        model: User,
-        through: { attributes: [] }
-      }
+      include: [
+        {
+          model: User,
+          through: { attributes: [] }
+        },
+        {
+          model: Card
+        }
+      ]
     });
     if (!game) {
       ctx.status = 404;
@@ -117,7 +122,7 @@ router.post('/newgame', authMiddleware, async (ctx) => {
           const card = await Card.create({
             name: 'Prueba',
             gameId: game.id,
-            image: '/images/cards/card1.png'
+            image: '/images/cards/card0.png'
           });
 
           cards.push(card);

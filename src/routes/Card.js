@@ -3,6 +3,18 @@ const { Card } = require('../models');
 const router = new Router();
 // Mantener solo endpoints de cartas y cartas trampa en este archivo
 
+router.get('/cards', async (ctx) => {
+  try {
+    const cards = await Card.findAll();
+    ctx.body = { cards };
+    ctx.status = 200;
+  } catch (error) {
+    console.error('Error:', error);
+    ctx.status = 500;
+    ctx.body = { message: 'Internal server error' };
+  }
+});
+
 // GET /card/:id - Obtener cartas por gameId (corregir a gameId y userId si es necesario)
 router.get('/card/:id', async (ctx) => {
   try {

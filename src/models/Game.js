@@ -39,7 +39,11 @@ module.exports = (sequelize, DataTypes) => {
         });
         Game.hasOne(models.DataGame);
         Game.hasMany(models.Request);
-        Game.hasMany(models.Card);
+        Game.hasMany(models.Card, {
+            foreignKey: 'gameId',
+            onDelete: 'CASCADE'
+        });
+
     };
     
     return Game;
