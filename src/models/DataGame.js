@@ -8,7 +8,10 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.ARRAY(DataTypes.FLOAT),
             allowNull: true
         },
-        ganador: DataTypes.INTEGER,
+        ganador: {
+            type: DataTypes.INTEGER,
+            allowNull: true
+        },
         jugadoresId: {
             type: DataTypes.ARRAY(DataTypes.INTEGER),
             allowNull: false

@@ -13,7 +13,7 @@ module.exports = (sequelize, DataTypes) => {
             defaultValue: 'nueva',
             allowNull: false,
             validate: {
-                isIn: [['descubierta', 'cubierta', 'mach', 'store', 'con_dueño']]
+                isIn: [['nueva', 'descubierta', 'cubierta', 'mach', 'store', 'con_dueño']]
             }
         },
         cost: {
