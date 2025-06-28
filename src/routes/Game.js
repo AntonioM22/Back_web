@@ -411,4 +411,70 @@ router.put('/game/:gameId/user/:userId/use-card/:cardId', async (ctx) => {
   }
 });
 
+// PUT /game/:gameId/flip/:cardId - Voltear carta y manejar lógica de memorice
+router.put('/game/:gameId/flip/:cardId', authMiddleware, async (ctx) => {
+  try {
+    const { gameId, cardId } = ctx.params;
+    const userId = ctx.state.user.id;
+    // Obtener el juego y las cartas
+    const game = await Game.findByPk(gameId, { include: [Card] });
+    if (!game) {
+      ctx.status = 404;
+      ctx.body = { message: 'Game not found' };
+      return;
+    }
+    // Obtener cartas y estado actual
+    const cards = game.Cards;
+    // Buscar cartas descubiertas actualmente
+    const discovered = cards.filter(c => c.state === 'descubierta');
+    // Si ya hay 2 cartas descubiertas, no permitir más hasta que se tapen
+    if (discovered.length === 2) {
+      ctx.status = 400;
+      ctx.body = { message: 'Debes esperar a que se resuelva el turno.' };
+      return;
+    }
+    // Voltear la carta seleccionada
+    const card = cards.find(c => c.id === parseInt(cardId));
+    if (!card) {
+      ctx.status = 404;
+      ctx.body = { message: 'Card not found' };
+      return;
+    }
+    if (card.state === 'descubierta') {
+      ctx.status = 400;
+      ctx.body = { message: 'Esta carta ya está descubierta.' };
+      return;
+    }
+    await card.update({ state: 'descubierta' });
+    // Volver a consultar cartas actualizadas
+    await game.reload({ include: [Card] });
+    const updatedCards = game.Cards;
+    // Si ahora hay 2 cartas descubiertas, comparar
+    const nowDiscovered = updatedCards.filter(c => c.state === 'descubierta');
+    let match = false;
+    if (nowDiscovered.length === 2) {
+      if (nowDiscovered[0].image === nowDiscovered[1].image) {
+        match = true;
+        // Ambas quedan descubiertas
+      } else {
+        // Tapar ambas después de un tiempo (el frontend debe refrescar luego de 1s)
+        setTimeout(async () => {
+          await nowDiscovered[0].update({ state: 'nueva' });
+          await nowDiscovered[1].update({ state: 'nueva' });
+        }, 1000);
+      }
+    }
+    ctx.body = {
+      cards: updatedCards.map(c => ({ id: c.id, image: c.image, state: c.state })),
+      match,
+      message: match ? '¡Par encontrado!' : 'Carta volteada',
+    };
+    ctx.status = 200;
+  } catch (error) {
+    console.error('Error en flip:', error);
+    ctx.status = 500;
+    ctx.body = { message: 'Internal server error' };
+  }
+});
+
 module.exports = router;
