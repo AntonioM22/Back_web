@@ -3,6 +3,7 @@ const { Game, User, Request, DataGame, Card, Space } = require('../models');
 const authMiddleware = require('../middleware/authMiddleware');
 const router = new Router();
 
+// Obtener todas las partidas disponibles
 router.get('/games', authMiddleware, async (ctx) => {
   const userId = ctx.state.user.id;
   try {
@@ -10,7 +11,8 @@ router.get('/games', authMiddleware, async (ctx) => {
       include: {
           model: User,
           through: { attributes: [] }
-      }
+      },
+      order: [['createdAt', 'DESC']]
     });
 
     const requests = await Request.findAll({
@@ -19,15 +21,27 @@ router.get('/games', authMiddleware, async (ctx) => {
 
     const requestedGameIds = requests.map(r => r.gameId);
 
-    const enrichedGames = games.map(game => {
+    // Obtener información de DataGame para cada partida
+    const enrichedGames = await Promise.all(games.map(async (game) => {
       const isMember = game.Users.some(user => user.id === userId);
       const hasRequest = requestedGameIds.includes(game.id);
+      
+      // Obtener DataGame para información de estado y jugadores
+      const dataGame = await DataGame.findOne({ where: { GameId: game.id } });
+      
       return {
         ...game.toJSON(),
         isMember,
         hasRequest,
+        dataGame: dataGame ? {
+          gameState: dataGame.gameState,
+          jugadoresId: dataGame.jugadoresId,
+          memoriceScore: dataGame.memoriceScore,
+          turn: dataGame.turn
+        } : null,
+        playerCount: dataGame ? dataGame.jugadoresId.length : 0
       };
-    });
+    }));
 
     ctx.body = { games: enrichedGames };
     ctx.status = 200;
@@ -39,7 +53,7 @@ router.get('/games', authMiddleware, async (ctx) => {
   }
 });
 
-// Obtener un juego específico
+// Obtener un juego específico con todas sus cartas
 router.get('/game/:id', async (ctx) => {
   try {
     const gameId = ctx.params.id;
@@ -50,17 +64,30 @@ router.get('/game/:id', async (ctx) => {
           through: { attributes: [] }
         },
         {
-          model: Card
+          model: Card,
+          order: [['position_x', 'ASC'], ['position_y', 'ASC']]
         }
       ]
     });
+    
     if (!game) {
       ctx.status = 404;
       ctx.body = { message: 'Game not found' };
       return;
     }
+
+    // Separar cartas de memoria (tablero) de cartas de poder (inventario)
+    const memoryCards = game.Cards.filter(card => card.type === 'memoria');
+    const powerCards = game.Cards.filter(card => card.type !== 'memoria');
+
     ctx.status = 200;
-    ctx.body = { game };
+    ctx.body = { 
+      game: {
+        ...game.toJSON(),
+        memoryCards,
+        powerCards
+      }
+    };
   } catch (error) {
     console.error('Error:', error);
     ctx.status = 500;
@@ -98,105 +125,44 @@ router.get('/game/:gameId/user/:userId', async (ctx) => {
   }
 });
 
+// Crear nueva partida con tablero de memorice y cartas de poder
 router.post('/newgame', authMiddleware, async (ctx) => {
   try {
-    const { name, size, privacy} = ctx.request.body;
+    const { name, size, privacy } = ctx.request.body;
     const creatorId = ctx.state.user.id;
-    const state = 'nueva';
-    const game = await Game.create({ name, size, privacy, creatorId, state });
-
-    let data = await DataGame.findOne({ where: { GameId: game.id } });
-
-    if (!data) {
-      data = await DataGame.create({
-        GameId: game.id,
-        jugadoresId: [game.creatorId]
-      });
-
-      const size = game.size;
-      const cards = [];
-      const spaces = [];
-
-      for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) {
-          const card = await Card.create({
-            name: 'Prueba',
-            gameId: game.id,
-            image: '/images/cards/card0.png'
-          });
-
-          cards.push(card);
-
-          const space = await Space.create({
-            gameId: game.id,
-            coordinate_x: x,
-            coordinate_y: y,
-            cardId: card.id,
-            dataId: data.id
-          });
-
-          spaces.push(space);
-        }
-      }
-
-    }
-    const users = await game.getUsers();
-    ctx.status = 200;
-    ctx.body = { users };
-  } catch (error) {
-    console.error('Error:', error);
-    ctx.status = 500;
-    ctx.body = { message: 'Internal server error' };
-  }
-});
-
-// Corregir endpoint de creación de juego a POST /games
-router.post('/games', async (ctx) => {
-  try {
-    const { name, size, creatorId, privacy, state, playerIds } = ctx.request.body;
-    if (!name || !size || !creatorId || !playerIds || playerIds.length !== 2) {
+    
+    // Validar tamaño del tablero
+    if (![4, 6, 8].includes(size)) {
       ctx.status = 400;
-      ctx.body = { message: 'Missing required fields or playerIds must be array of 2' };
+      ctx.body = { message: 'Tamaño de tablero inválido. Debe ser 4, 6 u 8.' };
       return;
     }
-    const game = await Game.create({ name, size, creatorId, privacy, state });
-    const { User, Card, DataGame } = require('../models');
-    const players = await User.findAll({ where: { id: playerIds } });
-    await game.addUsers(players);
-    const dataGame = await DataGame.create({ GameId: game.id, jugadoresId: playerIds, turn: 0, puntos: [5,5] });
-    // Cartas base con costos
-    const cartasBase = [
-      { name: 'Ataque', efect: 'Ataca', state: 'nueva', cost: 2, description: 'Carta de ataque', type: 'ataque' },
-      { name: 'Defensa', efect: 'Defiende', state: 'nueva', cost: 2, description: 'Carta de defensa', type: 'defensa' },
-      { name: 'Trampa', efect: 'Trampa', state: 'nueva', cost: 1, description: 'Carta trampa', type: 'trampa' }
-    ];
-    // Repartir cartas al azar a cada jugador, máximo 5 puntos en total
-    const maxPuntos = 5;
-    for (const playerId of playerIds) {
-      let puntosRestantes = maxPuntos;
-      let cartasJugador = [];
-      // Mezclar cartas base
-      let opciones = [...cartasBase];
-      while (puntosRestantes > 0 && opciones.length > 0) {
-        // Elegir carta al azar
-        const idx = Math.floor(Math.random() * opciones.length);
-        const carta = opciones[idx];
-        if (carta.cost <= puntosRestantes) {
-          const nuevaCarta = await Card.create({ ...carta, userId: playerId, gameId: game.id });
-          cartasJugador.push(nuevaCarta);
-          puntosRestantes -= carta.cost;
-        }
-        // Eliminar opción para evitar repetir indefinidamente
-        opciones.splice(idx, 1);
-      }
-    }
+
+    const game = await Game.create({ 
+      name, 
+      size, 
+      privacy: privacy || false, 
+      creatorId, 
+      state: 'nueva' 
+    });
+
+    // Crear DataGame inicial
+    const dataGame = await DataGame.create({
+      GameId: game.id,
+      jugadoresId: [creatorId],
+      turn: 0,
+      puntos: [5.0],
+      memoriceScore: [0],
+      gameState: 'esperando',
+      flippedCards: []
+    });
+
     ctx.status = 201;
     ctx.body = {
       game,
       dataGame,
-      message: 'Juego creado con cartas aleatorias y jugadores asignados (máx 5 puntos por jugador)'
+      message: 'Partida creada. Esperando segundo jugador para inicializar tablero.' 
     };
-
   } catch (error) {
     console.error('Error:', error);
     ctx.status = 500;
@@ -204,32 +170,11 @@ router.post('/games', async (ctx) => {
   }
 });
 
-router.put('/game/:id', async (ctx) => {
-  try {
-    const gameId = ctx.params.id;
-    const game = await Game.findByPk(gameId);
-
-    if (!game) {
-      ctx.status = 404;
-      ctx.body = { message: 'Game not found' };
-      return;
-    }
-
-    await game.update(ctx.request.body);
-    ctx.body = { game };
-    ctx.status = 200;
-    
-  } catch (error) {
-    console.error('Error:', error);
-    ctx.status = 500;
-    ctx.body = { message: 'Internal server error' };
-  }
-});
-
+// Unirse a una partida (solo para juegos públicos o aceptar solicitud)
 router.post('/accessgame', authMiddleware, async (ctx) => {
   try {
     const { gameId } = ctx.request.body;
-    const userIds  = ctx.state.user.id
+    const userId = ctx.state.user.id;
 
     const game = await Game.findByPk(gameId);
     if (!game) {
@@ -238,51 +183,62 @@ router.post('/accessgame', authMiddleware, async (ctx) => {
       return;
     }
 
-    const users = await User.findAll({
-      where: { id: userIds }
-    });
+    const dataGame = await DataGame.findOne({ where: { GameId: gameId } });
+    
+    // Verificar que el juego no esté lleno (máximo 2 jugadores)
+    if (dataGame.jugadoresId.length >= 2) {
+      ctx.status = 400;
+      ctx.body = { message: 'La partida ya está llena' };
+      return;
+    }
+
+    // Verificar que el usuario no esté ya en el juego
+    if (dataGame.jugadoresId.includes(userId)) {
+      ctx.status = 400;
+      ctx.body = { message: 'Ya estás en esta partida' };
+      return;
+    }
 
     if (game.privacy) {
-      const solicitudes = [];
-
-      for (const user of users) {
+      // Juego privado: crear solicitud
         const existing = await Request.findOne({
-          where: {
-            userId: user.id,
-            gameId: game.id
-          }
+        where: { userId, gameId }
         });
 
         if (!existing) {
-          const solicitud = await Request.create({
-            userId: user.id,
-            gameId: game.id,
+        await Request.create({
+          userId,
+          gameId,
             state: 'pendiente'
           });
-          solicitudes.push(solicitud);
-        }
       }
 
       ctx.status = 200;
-      ctx.body = {
-        message: 'Solicitudes creadas porque el juego es privado',
-        solicitudes
-      };
+      ctx.body = { message: 'Solicitud enviada para unirse al juego privado' };
     } else {
-      // Juego público: añadir usuarios directamente
-      await game.addUsers(users);
+      // Juego público: unirse directamente
+      const updatedJugadores = [...dataGame.jugadoresId, userId];
+      const updatedPuntos = [...dataGame.puntos, 5.0];
+      const updatedScore = [...dataGame.memoriceScore, 0];
 
-      const updatedGame = await Game.findByPk(gameId, {
-        include: {
-          model: User,
-          through: { attributes: [] }
-        }
+      await dataGame.update({
+        jugadoresId: updatedJugadores,
+        puntos: updatedPuntos,
+        memoriceScore: updatedScore,
+        gameState: 'en_progreso'
       });
 
+      // Si ahora hay 2 jugadores, inicializar el tablero y cartas
+      if (updatedJugadores.length === 2) {
+        await initializeGameBoard(game, dataGame, updatedJugadores);
+      }
+
+      const user = await User.findByPk(userId);
+      await game.addUser(user);
+
       ctx.status = 200;
-      ctx.body = { message: 'Users added to the game', updatedGame };
+      ctx.body = { message: 'Te has unido al juego exitosamente' };
     }
-
   } catch (error) {
     console.error('Error:', error);
     ctx.status = 500;
@@ -290,188 +246,426 @@ router.post('/accessgame', authMiddleware, async (ctx) => {
   }
 });
 
-
-router.put('/leavegame/:id', async (ctx) => {
-  try {
-    const gameId = ctx.params.id;
-    const { userIds } = ctx.request.body;
-
-    const game = await Game.findByPk(gameId);
-    if (!game) {
-      ctx.status = 404;
-      ctx.body = { message: 'Game not found' };
-      return;
-    }
-
-    const users = await User.findAll({
-      where: { id: userIds }
-    });
-
-    await game.removeUsers(users);
-
-    const updatedGame = await Game.findByPk(gameId, {
-    include: {
-        model: User,
-        through: { attributes: [] }
-        }
-    });
-
-    ctx.status = 200;
-    ctx.body = { message: 'Users removed from the game', updatedGame };
-  } catch (error) {
-    console.error('Error:', error);
-    ctx.status = 500;
-    ctx.body = { message: 'Internal server error' };
+// Función auxiliar para inicializar tablero y cartas
+async function initializeGameBoard(game, dataGame, playerIds) {
+  const size = game.size;
+  const totalCards = size * size;
+  
+  // Debe ser número par para hacer parejas
+  if (totalCards % 2 !== 0) {
+    throw new Error('El tablero debe tener un número par de cartas');
   }
-});
 
-router.delete('/game/:id/delete', async (ctx) => {
-  try {
-    const gameId = ctx.params.id;
-    const game = await Game.findByPk(gameId);
+  const pairsCount = totalCards / 2;
+  
+  // Lista de todas las imágenes disponibles
+  const availableImages = [
+    '/images/cards/Imagen1.jpg',
+    '/images/cards/Imagen2.jpg', 
+    '/images/cards/Imagen3.jpg',
+    '/images/cards/Imagen4.jpg',
+    '/images/cards/Imagen5.jpg',
+    '/images/cards/Imagen6.jpg',
+    '/images/cards/Imagen7.jpg',
+    '/images/cards/Imagen8.jpg',
+    '/images/cards/Imagen9.jpg',
+    '/images/cards/Imagen10.jpg',
+    '/images/cards/imagen11.jpg',
+    '/images/cards/imagen12.jpg'
+  ];
 
-    await game.destroy();
-    ctx.body = { message: 'Game deleted' };
-    ctx.status = 200;
-  } catch (error) {
-    console.error('Error:', error);
-    ctx.status = 500;
-    ctx.body = { message: 'Internal server error' };
+  // Verificar que tenemos suficientes imágenes
+  if (pairsCount > availableImages.length) {
+    throw new Error(`No hay suficientes imágenes para un tablero ${size}x${size}. Se necesitan ${pairsCount} imágenes únicas.`);
   }
-});
-
-// Endpoints de lógica de juego (sin lógica de cartas específica)
-
-// PUT /game/:gameId/user/:userId/use-card/:cardId - Usar una carta en el contexto del juego (asume acierto automático)
-router.put('/game/:gameId/user/:userId/use-card/:cardId', async (ctx) => {
-  try {
-    const { gameId, userId, cardId } = ctx.params;
-    const { Card, DataGame } = ctx.models || require('../models');
-    const card = await Card.findOne({ where: { id: cardId, gameId, userId } });
-    if (!card) {
-      ctx.status = 404;
-      ctx.body = { message: 'Card not found or not owned by user' };
-      return;
+  
+  // Seleccionar imágenes aleatorias sin repetir
+  const shuffledImages = shuffleArray([...availableImages]);
+  const selectedImages = shuffledImages.slice(0, pairsCount);
+  
+  // Crear cartas de memoria para el tablero
+  const cardPromises = [];
+  
+  for (let pairId = 1; pairId <= pairsCount; pairId++) {
+    const imageUrl = selectedImages[pairId - 1];
+    
+    // Crear el par de cartas con la misma imagen
+    for (let i = 0; i < 2; i++) {
+      cardPromises.push(
+        Card.create({
+          name: `Par ${pairId}`,
+          type: 'memoria',
+          image: imageUrl,
+          gameId: game.id,
+          pairId: pairId,
+          state: 'cubierta'
+        })
+      );
     }
-    // Validar turno
-    const dataGame = await DataGame.findOne({ where: { GameId: gameId } });
-    if (!dataGame) {
-      ctx.status = 404;
-      ctx.body = { message: 'Game data not found' };
-      return;
-    }
-    if (dataGame.jugadoresId[dataGame.turn] !== parseInt(userId)) {
-      ctx.status = 400;
-      ctx.body = { message: 'Not your turn' };
-      return;
-    }
-    // Validar puntos suficientes
-    const idx = dataGame.jugadoresId.findIndex(id => id === parseInt(userId));
-    if (dataGame.puntos[idx] < card.cost) {
-      ctx.status = 400;
-      ctx.body = { message: 'Not enough points to use this card' };
-      return;
-    }
-    // Descontar puntos
-    let nuevosPuntos = [...dataGame.puntos];
-    nuevosPuntos[idx] -= card.cost;
-    // Asumimos acierto automático: sumar puntos según tipo de carta
-    if (card.type === 'ataque') {
-      nuevosPuntos[idx] += 1;
-    }
-    if (card.type === 'defensa') {
-      nuevosPuntos[idx] += 0.5;
-    }
-    // Si es trampa, no suma puntos
-    // Revisar condición de victoria
-    let ganador = null;
-    if (nuevosPuntos[idx] >= 3) {
-      ganador = userId;
-    }
-    // Actualizar DataGame
-    let updateObj = { puntos: nuevosPuntos };
-    if (ganador) updateObj.ganador = ganador;
-    // Avanzar turno solo si no hay ganador
-    let nextTurn = ganador ? dataGame.turn : (dataGame.turn + 1) % dataGame.jugadoresId.length;
-    updateObj.turn = nextTurn;
-    await dataGame.update(updateObj);
-    // Marcar carta como usada
-    await card.update({ state: 'usada' });
-    ctx.status = 200;
-    ctx.body = {
-      message: ganador ? `¡Jugador ${userId} ha ganado la partida!` : 'Card used in game context, turn advanced',
-      nextTurn,
-      puntos: nuevosPuntos,
-      ganador
-    };
-  } catch (error) {
-    console.error('Error:', error);
-    ctx.status = 500;
-    ctx.body = { message: 'Internal server error' };
   }
-});
+  
+  const memoryCards = await Promise.all(cardPromises);
+  
+  // Mezclar cartas y asignar posiciones
+  const shuffledCards = shuffleArray([...memoryCards]);
+  const positionPromises = [];
+  
+  let index = 0;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      positionPromises.push(
+        shuffledCards[index].update({
+          position_x: x,
+          position_y: y
+        })
+      );
+      index++;
+    }
+  }
+  
+  await Promise.all(positionPromises);
 
-// PUT /game/:gameId/flip/:cardId - Voltear carta y manejar lógica de memorice
+  // Crear cartas de poder básicas para cada jugador
+  const powerCardTypes = [
+    { name: 'Ataque Básico', type: 'ataque', cost: 2, efect: 'Voltea una carta adicional', description: 'Te permite voltear una carta extra en tu turno' },
+    { name: 'Defensa Básica', type: 'defensa', cost: 1, efect: 'Bloquea el siguiente ataque', description: 'Protege contra el próximo efecto de ataque' },
+    { name: 'Trampa Básica', type: 'trampa', cost: 1, efect: 'El oponente pierde su turno', description: 'El oponente pierde su próximo turno' }
+  ];
+
+  const powerCardPromises = [];
+  
+  for (const playerId of playerIds) {
+    for (const cardType of powerCardTypes) {
+      powerCardPromises.push(
+        Card.create({
+          ...cardType,
+          gameId: game.id,
+          ownerId: playerId,
+          image: '/images/cards/card0.png',
+          state: 'nueva'
+        })
+      );
+    }
+  }
+  
+  await Promise.all(powerCardPromises);
+  
+  // Crear espacios del tablero
+  const spacePromises = [];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const card = shuffledCards.find(c => c.position_x === x && c.position_y === y);
+      spacePromises.push(
+        Space.create({
+          coordinate_x: x,
+          coordinate_y: y,
+          cardId: card.id,
+          dataId: dataGame.id
+        })
+      );
+    }
+  }
+  
+  await Promise.all(spacePromises);
+  
+  console.log(`Tablero ${size}x${size} inicializado con ${pairsCount} parejas únicas`);
+}
+
+// Función auxiliar para mezclar array
+function shuffleArray(array) {
+  const newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+}
+
+// Voltear carta en el memorice
 router.put('/game/:gameId/flip/:cardId', authMiddleware, async (ctx) => {
   try {
     const { gameId, cardId } = ctx.params;
     const userId = ctx.state.user.id;
-    // Obtener el juego y las cartas
-    const game = await Game.findByPk(gameId, { include: [Card] });
-    if (!game) {
+
+    const game = await Game.findByPk(gameId);
+    const dataGame = await DataGame.findOne({ where: { GameId: gameId } });
+    
+    if (!game || !dataGame) {
       ctx.status = 404;
-      ctx.body = { message: 'Game not found' };
+      ctx.body = { message: 'Juego no encontrado' };
       return;
     }
-    // Obtener cartas y estado actual
-    const cards = game.Cards;
-    // Buscar cartas descubiertas actualmente
-    const discovered = cards.filter(c => c.state === 'descubierta');
-    // Si ya hay 2 cartas descubiertas, no permitir más hasta que se tapen
-    if (discovered.length === 2) {
+
+    // Verificar que es el turno del jugador
+    const currentPlayerIndex = dataGame.turn;
+    const currentPlayerId = dataGame.jugadoresId[currentPlayerIndex];
+    
+    if (currentPlayerId !== userId) {
       ctx.status = 400;
-      ctx.body = { message: 'Debes esperar a que se resuelva el turno.' };
+      ctx.body = { message: 'No es tu turno' };
       return;
     }
-    // Voltear la carta seleccionada
-    const card = cards.find(c => c.id === parseInt(cardId));
-    if (!card) {
+
+    // Verificar estado del juego
+    if (dataGame.gameState === 'esperando_resolucion') {
+      ctx.status = 400;
+      ctx.body = { message: 'Debes esperar a que se resuelva el turno actual' };
+      return;
+    }
+
+    if (dataGame.gameState === 'terminado') {
+      ctx.status = 400;
+      ctx.body = { message: 'El juego ya terminó' };
+      return;
+    }
+
+    // Obtener la carta
+    const card = await Card.findByPk(cardId);
+    if (!card || card.gameId !== parseInt(gameId) || card.type !== 'memoria') {
       ctx.status = 404;
-      ctx.body = { message: 'Card not found' };
+      ctx.body = { message: 'Carta no encontrada o no es una carta de memoria' };
       return;
     }
-    if (card.state === 'descubierta') {
+
+    if (card.state !== 'cubierta') {
       ctx.status = 400;
-      ctx.body = { message: 'Esta carta ya está descubierta.' };
+      ctx.body = { message: 'Esta carta no se puede voltear' };
       return;
     }
+
+    // No permitir más de 2 cartas volteadas
+    if (dataGame.flippedCards.length >= 2) {
+      ctx.status = 400;
+      ctx.body = { message: 'Ya hay 2 cartas volteadas. Espera la resolución.' };
+      return;
+    }
+
+    // Voltear la carta
     await card.update({ state: 'descubierta' });
-    // Volver a consultar cartas actualizadas
-    await game.reload({ include: [Card] });
-    const updatedCards = game.Cards;
-    // Si ahora hay 2 cartas descubiertas, comparar
-    const nowDiscovered = updatedCards.filter(c => c.state === 'descubierta');
-    let match = false;
-    if (nowDiscovered.length === 2) {
-      if (nowDiscovered[0].image === nowDiscovered[1].image) {
-        match = true;
-        // Ambas quedan descubiertas
+    
+    const newFlippedCards = [...dataGame.flippedCards, parseInt(cardId)];
+    await dataGame.update({ flippedCards: newFlippedCards });
+
+    // Si es la segunda carta, verificar si es pareja
+    if (newFlippedCards.length === 2) {
+      const card1 = await Card.findByPk(newFlippedCards[0]);
+      const card2 = await Card.findByPk(newFlippedCards[1]);
+      
+      const isMatch = card1.pairId === card2.pairId;
+      
+      if (isMatch) {
+        // Es pareja: marcar como encontradas y sumar punto
+        await card1.update({ state: 'encontrada' });
+        await card2.update({ state: 'encontrada' });
+        
+        const newScore = [...dataGame.memoriceScore];
+        newScore[currentPlayerIndex] += 1;
+        
+        // Verificar condición de victoria (encontrar todas las parejas)
+        const totalPairs = (game.size * game.size) / 2;
+        const totalFound = newScore[0] + newScore[1];
+        
+        if (totalFound === totalPairs) {
+          // Juego terminado
+          const winnerId = newScore[0] > newScore[1] ? dataGame.jugadoresId[0] : 
+                          newScore[1] > newScore[0] ? dataGame.jugadoresId[1] : null;
+          
+          await dataGame.update({
+            memoriceScore: newScore,
+            flippedCards: [],
+            gameState: 'terminado',
+            ganador: winnerId
+          });
+          
+          ctx.body = {
+            message: winnerId ? `¡Jugador ${winnerId} ganó!` : '¡Empate!',
+            match: true,
+            gameEnded: true,
+            winner: winnerId,
+            scores: newScore
+          };
+        } else {
+          // Continúa el juego, mismo jugador juega de nuevo
+          await dataGame.update({
+            memoriceScore: newScore,
+            flippedCards: []
+          });
+          
+          ctx.body = {
+            message: '¡Pareja encontrada! Juega de nuevo.',
+            match: true,
+            scores: newScore
+          };
+        }
       } else {
-        // Tapar ambas después de un tiempo (el frontend debe refrescar luego de 1s)
+        // No es pareja: programar que se cubran en 1.5 segundos
+        await dataGame.update({ gameState: 'esperando_resolucion' });
+        
         setTimeout(async () => {
-          await nowDiscovered[0].update({ state: 'nueva' });
-          await nowDiscovered[1].update({ state: 'nueva' });
-        }, 1000);
+          await card1.update({ state: 'cubierta' });
+          await card2.update({ state: 'cubierta' });
+          
+          // Cambiar turno
+          const nextTurn = (currentPlayerIndex + 1) % dataGame.jugadoresId.length;
+          await dataGame.update({
+            flippedCards: [],
+            turn: nextTurn,
+            gameState: 'en_progreso'
+          });
+        }, 1500);
+        
+        ctx.body = {
+          message: 'No es pareja. Las cartas se cubrirán en 1.5 segundos.',
+          match: false,
+          turnChanges: true
+        };
       }
+    } else {
+      // Primera carta volteada
+      ctx.body = {
+        message: 'Carta volteada. Voltea una segunda carta.',
+        match: null
+      };
     }
-    ctx.body = {
-      cards: updatedCards.map(c => ({ id: c.id, image: c.image, state: c.state })),
-      match,
-      message: match ? '¡Par encontrado!' : 'Carta volteada',
-    };
+
     ctx.status = 200;
   } catch (error) {
-    console.error('Error en flip:', error);
+    console.error('Error:', error);
+    ctx.status = 500;
+    ctx.body = { message: 'Internal server error' };
+  }
+});
+
+// Usar carta de poder
+router.put('/game/:gameId/usepower/:cardId', authMiddleware, async (ctx) => {
+  try {
+    const { gameId, cardId } = ctx.params;
+    const userId = ctx.state.user.id;
+
+    const game = await Game.findByPk(gameId);
+    const dataGame = await DataGame.findOne({ where: { GameId: gameId } });
+    
+    if (!game || !dataGame) {
+      ctx.status = 404;
+      ctx.body = { message: 'Juego no encontrado' };
+      return;
+    }
+
+    // Verificar que es el turno del jugador
+    const currentPlayerIndex = dataGame.turn;
+    const currentPlayerId = dataGame.jugadoresId[currentPlayerIndex];
+    
+    if (currentPlayerId !== userId) {
+      ctx.status = 400;
+      ctx.body = { message: 'No es tu turno' };
+      return;
+    }
+
+    if (dataGame.gameState !== 'en_progreso') {
+      ctx.status = 400;
+      ctx.body = { message: 'No puedes usar cartas de poder en este momento' };
+      return;
+    }
+
+    // Obtener la carta de poder
+    const powerCard = await Card.findByPk(cardId);
+    if (!powerCard || powerCard.gameId !== parseInt(gameId) || powerCard.ownerId !== userId) {
+      ctx.status = 404;
+      ctx.body = { message: 'Carta no encontrada o no te pertenece' };
+      return;
+    }
+
+    if (powerCard.state === 'usada') {
+      ctx.status = 400;
+      ctx.body = { message: 'Esta carta ya fue usada' };
+      return;
+    }
+
+    // Verificar puntos suficientes
+    const playerPuntos = dataGame.puntos[currentPlayerIndex];
+    if (playerPuntos < powerCard.cost) {
+      ctx.status = 400;
+      ctx.body = { message: 'No tienes suficientes puntos para usar esta carta' };
+      return;
+    }
+
+    // Descontar puntos y marcar carta como usada
+    const newPuntos = [...dataGame.puntos];
+    newPuntos[currentPlayerIndex] -= powerCard.cost;
+    
+    await powerCard.update({ state: 'usada' });
+    await dataGame.update({ puntos: newPuntos });
+
+    // Aplicar efecto según tipo de carta
+    let efectMessage = '';
+    switch (powerCard.type) {
+      case 'ataque':
+        efectMessage = 'Puedes voltear una carta adicional en este turno';
+        // Aquí podrías implementar lógica para permitir carta extra
+        break;
+      case 'defensa':
+        efectMessage = 'Estás protegido contra el próximo ataque';
+        // Aquí podrías marcar al jugador como protegido
+        break;
+      case 'trampa':
+        efectMessage = 'El oponente perderá su próximo turno';
+        // Aquí podrías implementar lógica para saltar turno
+        break;
+      default:
+        efectMessage = 'Efecto aplicado';
+    }
+
+    ctx.status = 200;
+    ctx.body = {
+      message: `Carta "${powerCard.name}" usada: ${efectMessage}`,
+      effect: powerCard.efect,
+      puntosRestantes: newPuntos[currentPlayerIndex]
+    };
+  } catch (error) {
+    console.error('Error:', error);
+    ctx.status = 500;
+    ctx.body = { message: 'Internal server error' };
+  }
+});
+
+// Obtener estado actual del juego
+router.get('/game/:gameId/status', authMiddleware, async (ctx) => {
+  try {
+    const { gameId } = ctx.params;
+    
+    const dataGame = await DataGame.findOne({ where: { GameId: gameId } });
+    if (!dataGame) {
+      ctx.status = 404;
+      ctx.body = { message: 'Datos del juego no encontrados' };
+      return;
+    }
+
+    ctx.status = 200;
+    ctx.body = { dataGame };
+  } catch (error) {
+    console.error('Error:', error);
+    ctx.status = 500;
+    ctx.body = { message: 'Internal server error' };
+  }
+});
+
+// Obtener cartas de poder de un jugador
+router.get('/game/:gameId/player/:userId/powercards', authMiddleware, async (ctx) => {
+  try {
+    const { gameId, userId } = ctx.params;
+    
+    const powerCards = await Card.findAll({
+      where: {
+        gameId: parseInt(gameId),
+        ownerId: parseInt(userId),
+        type: ['ataque', 'defensa', 'trampa']
+      }
+    });
+
+    ctx.status = 200;
+    ctx.body = { powerCards };
+  } catch (error) {
+    console.error('Error:', error);
     ctx.status = 500;
     ctx.body = { message: 'Internal server error' };
   }

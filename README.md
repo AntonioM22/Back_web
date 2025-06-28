@@ -1,163 +1,350 @@
-# NN3_back_s2
+# NN3_back_s2 - Backend Memorice Híbrido
 
-## Descripción general
-Backend para un juego de cartas tipo memorice, desarrollado en Node.js con Koa y Sequelize, que permite partidas por turnos entre dos jugadores. El sistema gestiona usuarios, partidas, asignación de cartas, turnos, puntos y condición de victoria. Pensado para ser consumido por un frontend o testeado vía Postman/curl.
-Render: https://nn3-back-s2.onrender.com
+## Descripción General
+Backend para un juego híbrido que combina **Memorice clásico** con **cartas de poder**, desarrollado en Node.js con Koa y Sequelize. El sistema permite partidas por turnos entre dos jugadores, donde cada jugador puede usar cartas especiales además de jugar el memorice tradicional.
 
-## Estructura del proyecto
-- `main.js`: Punto de entrada del servidor Koa.
-- `src/models/`: Modelos Sequelize para User, Game, Card, DataGame, Request, Space.
-- `src/routes/`: Rutas RESTful para usuarios, juegos, cartas, estado de partida, etc.
-- `config/`: Configuración de base de datos.
-- `Dockerfile`, `docker-compose.yml`: Archivos para levantar el entorno con Docker.
-- `README.md`: Documentación y ejemplos de uso.
+**URL de despliegue:** https://nn3-back-s2.onrender.com
 
-## Modelos principales
-- **User**: Jugador del sistema (campos: id, name, email, password, role).
-- **Game**: Partida creada, con referencia a usuarios y estado.
-- **Card**: Carta asignada a un usuario en una partida (tipo, costo, estado).
-- **DataGame**: Estado dinámico de la partida (turno, puntos, ids de jugadores, ganador).
-- **Request**: Solicitudes para unirse a partidas privadas.
-- **Space**: (Preparado para lógica de tablero, no implementado en backend actual).
+## Tecnologías Utilizadas
+- **Node.js** con **Koa** framework
+- **Sequelize** ORM con **PostgreSQL**
+- **JWT** para autenticación
+- **Bcrypt** para encriptación de contraseñas
+- **Docker** y **Docker Compose** para desarrollo
+- **ESLint** para calidad de código
 
-## Endpoints principales
-- `POST /newuser` y `POST /newusers`: Crear usuarios.
-- `POST /games`: Crear partida con dos jugadores y cartas aleatorias.
-- `GET /game/:id/users`: Ver usuarios de una partida.
-- `GET /game/:gameId/user/:userId/cards`: Ver cartas de un usuario en una partida.
-- `PUT /game/:gameId/user/:userId/use-card/:cardId`: Usar carta (valida turno, puntos, suma puntos, avanza turno, detecta victoria).
-- `GET /data/:id/status`: Ver estado de la partida (turno, puntos, ganador).
-- Otros endpoints: gestión de solicitudes, tablero (futuro), etc.
+## Estructura del Proyecto
+```
+NN3_back_s2/
+├── main.js                 # Punto de entrada del servidor
+├── src/
+│   ├── models/            # Modelos Sequelize
+│   │   ├── User.js        # Modelo de usuario
+│   │   ├── Game.js        # Modelo de partida
+│   │   ├── Card.js        # Modelo de cartas (memoria + poder)
+│   │   ├── DataGame.js    # Estado dinámico del juego
+│   │   ├── Request.js     # Solicitudes para partidas privadas
+│   │   ├── Space.js       # Espacios del tablero
+│   │   └── index.js       # Configuración de modelos
+│   ├── routes/            # Rutas RESTful
+│   │   ├── auth.js        # Autenticación (login/register)
+│   │   ├── Game.js        # Lógica principal del juego
+│   │   ├── User.js        # Gestión de usuarios
+│   │   └── ...            # Otras rutas
+│   ├── middleware/
+│   │   └── authMiddleware.js # Middleware de autenticación JWT
+│   └── config/
+│       └── config.json    # Configuración de base de datos
+├── docker-compose.yml     # Configuración Docker
+└── README.md             # Este archivo
+```
 
-## Flujo de juego resumido
-1. Registrar usuarios.
-2. Crear partida con dos jugadores.
-3. Consultar cartas de cada jugador.
-4. Usar cartas por turno, sumando puntos según tipo de carta.
-5. El primero en llegar a 3 puntos (para testeo) gana la partida.
+## Sistema de Juego Híbrido
 
-## Lógica y reglas
-- Cada jugador inicia con 5 puntos y cartas aleatorias (máx 5 puntos en cartas).
-- Cada carta tiene un costo y un tipo:
-  - Ataque: cuesta 2, suma +1 punto.
-  - Defensa: cuesta 2, suma +0.5 puntos.
-  - Trampa: cuesta 1, no suma puntos.
-- Solo puedes usar cartas si tienes puntos suficientes y es tu turno.
-- El backend asume **acierto automático**: toda jugada es correcta (no hay lógica de tablero real).
-- El primero en llegar a 3 puntos gana (valor ajustable para testeo).
+### Conceptos Principales
+1. **Memorice Clásico**: Tablero con cartas que deben ser emparejadas
+2. **Cartas de Poder**: Cada jugador tiene cartas especiales que puede usar
+3. **Sistema de Puntos**: Los jugadores gastan puntos para usar cartas de poder
+4. **Turnos Alternados**: Los jugadores se turnan para hacer memorice o usar poderes
 
-## Supuestos y limitaciones
-- No hay frontend ni lógica de tablero real: el backend asume que toda jugada es correcta.
-- No hay lógica de empate ni de finalización por falta de cartas/puntos.
-- El sistema está preparado para expandirse con lógica de tablero y más tipos de cartas.
+### Tipos de Cartas
 
-## Instrucciones para levantar el proyecto
-1. Clona el repositorio y entra a la carpeta.
-2. Instala dependencias:
-   ```sh
-   npm install
-   ```
-3. Levanta el entorno con Docker:
-   ```sh
-   docker-compose up --build
-   ```
-   El backend quedará disponible en `http://localhost:3002`.
-4. (Opcional) Usa Postman/curl para probar los endpoints (ver ejemplos abajo).
+#### Cartas de Memoria (type: 'memoria')
+- Se colocan en el tablero en posiciones fijas
+- Forman parejas con el mismo `pairId`
+- Estados: `cubierta`, `descubierta`, `encontrada`
 
-## Ejemplo de uso paso a paso
+#### Cartas de Poder (type: 'ataque', 'defensa', 'trampa')
+- **Ataque Básico (2 pts)**: Permite voltear una carta adicional
+- **Defensa Básica (1 pt)**: Protege contra el próximo ataque
+- **Trampa Básica (1 pt)**: El oponente pierde su turno
+- Estados: `nueva`, `usada`
 
-### 1. Crear Jugador 1
-```json
-POST http://localhost:3002/newuser
+### Flujo de Juego
+1. **Creación**: Un jugador crea una partida (4x4, 6x6, u 8x8)
+2. **Unión**: Un segundo jugador se une (público) o solicita unirse (privado)
+3. **Inicialización**: Se crea el tablero de memorice y se reparten cartas de poder
+4. **Juego**: Los jugadores alternan turnos haciendo memorice o usando poderes
+5. **Victoria**: Quien encuentre más parejas gana
+
+## Modelos de Datos
+
+### User
+```javascript
 {
-  "name": "Jugador1",
-  "email": "jugador1@email.com",
-  "password": "1234",
-  "role": "jugador"
+  id: INTEGER (PK),
+  name: STRING,
+  email: STRING (unique),
+  password: STRING (encriptado),
+  role: ENUM('jugador', 'admin')
 }
 ```
 
-### 2. Crear Jugador 2
-```json
-POST http://localhost:3002/newuser
+### Game
+```javascript
 {
-  "name": "Jugador2",
-  "email": "jugador2@email.com",
-  "password": "1234",
-  "role": "jugador"
+  id: INTEGER (PK),
+  name: STRING,
+  size: INTEGER (4, 6, 8),
+  privacy: BOOLEAN,
+  state: ENUM('nueva', 'en_juego', 'terminado'),
+  creatorId: INTEGER (FK -> User)
 }
 ```
 
-### 3. Crear partida
-```json
-POST http://localhost:3002/games
+### Card
+```javascript
 {
-  "name": "Partida Test",
-  "size": 2,
-  "creatorId": 1,
-  "privacy": false,
-  "estate": "nueva",
-  "playerIds": [1, 2]
+  id: INTEGER (PK),
+  name: STRING,
+  type: ENUM('ataque', 'defensa', 'trampa', 'normal', 'memoria'),
+  efect: STRING,
+  cost: INTEGER,
+  description: STRING,
+  image: STRING,
+  state: ENUM('nueva', 'descubierta', 'cubierta', 'encontrada', 'usada'),
+  pairId: INTEGER (para cartas de memoria),
+  position_x: INTEGER (para cartas de memoria),
+  position_y: INTEGER (para cartas de memoria),
+  ownerId: INTEGER (FK -> User, para cartas de poder),
+  gameId: INTEGER (FK -> Game)
 }
 ```
 
-### 4. Ver cartas del Jugador 1
-```http
-GET http://localhost:3002/game/1/user/1/cards
+### DataGame
+```javascript
+{
+  id: INTEGER (PK),
+  turn: INTEGER (índice del jugador activo: 0 o 1),
+  puntos: ARRAY[FLOAT] (puntos disponibles de cada jugador),
+  memoriceScore: ARRAY[INTEGER] (pares encontrados por cada jugador),
+  ganador: INTEGER (FK -> User),
+  jugadoresId: ARRAY[INTEGER] (IDs de los jugadores),
+  flippedCards: ARRAY[INTEGER] (cartas actualmente volteadas),
+  gameState: ENUM('en_progreso', 'esperando_resolucion', 'terminado'),
+  GameId: INTEGER (FK -> Game)
+}
 ```
 
-### 5. Usar una carta (sumar puntos y avanzar turno)
-```http
-PUT http://localhost:3002/game/1/user/1/use-card/1
+## API Endpoints
+
+### Autenticación
+- `POST /login` - Iniciar sesión
+- `POST /register` - Registrar usuario
+
+### Gestión de Partidas
+- `GET /games` - Listar partidas disponibles
+- `POST /newgame` - Crear nueva partida
+- `POST /accessgame` - Unirse a una partida
+- `GET /game/:id` - Obtener datos de una partida específica
+- `GET /game/:gameId/status` - Obtener estado actual del juego
+
+### Jugabilidad
+- `PUT /game/:gameId/flip/:cardId` - Voltear carta de memoria
+- `PUT /game/:gameId/usepower/:cardId` - Usar carta de poder
+- `GET /game/:gameId/player/:userId/powercards` - Obtener cartas de poder de un jugador
+
+### Usuarios
+- `GET /users` - Listar usuarios
+- `POST /newuser` - Crear usuario (alternativo)
+- `PUT /user/:id` - Actualizar usuario
+
+## Instalación y Configuración
+
+### Requisitos Previos
+- Node.js (v16+)
+- Docker y Docker Compose
+- PostgreSQL (si no usas Docker)
+
+### Configuración con Docker (Recomendado)
+```bash
+# Clonar el repositorio
+git clone <repo-url>
+cd NN3_back_s2
+
+# Crear archivo .env
+cp .env.example .env
+# Editar .env con tus configuraciones
+
+# Levantar los servicios
+docker-compose up --build
+
+# El backend estará disponible en http://localhost:3002
 ```
 
-### 6. Ver estado del juego
-```http
-GET http://localhost:3002/data/1/status
+### Variables de Entorno Requeridas
+```env
+JWT_SECRET=tu_jwt_secret_super_secreto_y_largo
+PORT=3002
+CORS_ORIGIN=http://localhost:3000
 ```
 
-## Notas importantes para la entrega
-- **La condición de victoria ahora es realista:** solo se gana si el puntaje real del jugador llega a 3 o más sumando el efecto de la carta.
-- **Acierto automático:** el backend asume que cada jugada es correcta (acierto automático en el memorice), ya que no hay lógica de tablero ni frontend para validar si la jugada fue realmente correcta. Esto es clave para entender el flujo de testeo y la lógica de puntos.
-- El flujo mostrado arriba es el utilizado para poblar y probar el backend en la entrega.
-- Si se desea agregar lógica de tablero real, se debe implementar la validación de aciertos en el backend y conectar con el frontend.
-- Todos los endpoints y datos de ejemplo están listos para ser copiados y pegados en Postman o curl.
+### Configuración Manual (Sin Docker)
+```bash
+# Instalar dependencias
+npm install
+
+# Configurar base de datos PostgreSQL
+# Editar src/config/config.json con tus credenciales
+
+# Ejecutar migraciones (si las hay)
+npx sequelize-cli db:migrate
+
+# Iniciar servidor
+npm run dev  # Para desarrollo
+npm start    # Para producción
+```
+
+## Ejemplos de Uso
+
+### 1. Registrar Usuario
+```bash
+curl -X POST http://localhost:3002/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Juan Pérez",
+    "email": "juan@email.com",
+    "password": "MiPassword123",
+    "role": "jugador"
+  }'
+```
+
+### 2. Iniciar Sesión
+```bash
+curl -X POST http://localhost:3002/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "juan@email.com",
+    "password": "MiPassword123"
+  }'
+```
+
+### 3. Crear Partida
+```bash
+curl -X POST http://localhost:3002/newgame \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <tu_token>" \
+  -d '{
+    "name": "Mi Partida",
+    "size": 4,
+    "privacy": false
+  }'
+```
+
+### 4. Unirse a Partida
+```bash
+curl -X POST http://localhost:3002/accessgame \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <tu_token>" \
+  -d '{
+    "gameId": 1
+  }'
+```
+
+### 5. Voltear Carta
+```bash
+curl -X PUT http://localhost:3002/game/1/flip/5 \
+  -H "Authorization: Bearer <tu_token>"
+```
+
+### 6. Usar Carta de Poder
+```bash
+curl -X PUT http://localhost:3002/game/1/usepower/10 \
+  -H "Authorization: Bearer <tu_token>"
+```
+
+## Lógica de Juego
+
+### Inicialización de Partida
+1. Se crea la partida con el primer jugador
+2. Cuando se une el segundo jugador:
+   - Se genera el tablero con cartas de memoria mezcladas
+   - Cada jugador recibe 3 cartas de poder básicas
+   - Cada jugador comienza con 5 puntos
+
+### Mecánicas de Memorice
+- Los jugadores alternan turnos
+- En cada turno puede voltear hasta 2 cartas
+- Si encuentra una pareja, suma 1 punto y juega de nuevo
+- Si no encuentra pareja, las cartas se voltean y pasa el turno
+
+### Mecánicas de Cartas de Poder
+- Se pueden usar en cualquier momento durante tu turno
+- Requieren puntos para ser activadas
+- Una vez usadas, no se pueden reutilizar
+- Los efectos se aplican inmediatamente
+
+### Condición de Victoria
+- El juego termina cuando se encuentran todas las parejas
+- Gana quien haya encontrado más parejas
+- En caso de empate, se declara empate
+
+## Calidad de Código
+
+### ESLint
+```bash
+# Ejecutar linter
+npm run lint
+
+# Arreglar automáticamente lo posible
+npm run lint -- --fix
+```
+
+### Estándares Seguidos
+- Airbnb JavaScript Style Guide
+- CamelCase para variables y funciones
+- Manejo de errores consistente
+- Validaciones en modelos
+- Middleware para funcionalidades transversales
+
+## Despliegue
+
+### Desarrollo Local
+```bash
+npm run dev
+```
+
+### Producción
+```bash
+npm start
+```
+
+### Usando Docker
+```bash
+docker-compose up --build
+```
+
+### Variables de Entorno en Producción
+Asegúrate de configurar:
+- `JWT_SECRET`
+- `DATABASE_URL` (para PostgreSQL en producción)
+- `PORT`
+- `CORS_ORIGIN`
+
+## Testing
+El sistema está diseñado para ser testeado fácilmente:
+- Endpoints bien definidos
+- Respuestas JSON consistentes
+- Códigos de estado HTTP apropiados
+- Mensajes de error descriptivos
+
+## Contribución
+1. Fork el proyecto
+2. Crea una rama para tu feature
+3. Commit tus cambios
+4. Push a la rama
+5. Abre un Pull Request
+
+## Licencia
+MIT License
+
+## Contacto
+- **Autores**: Martín Godoy, Antonio Manríquez
+- **Curso**: IIC2513 - Pontificia Universidad Católica de Chile
+- **Profesor**: Hernán Cabrera
 
 ---
 
-**Última actualización:** 08 de junio de 2025
+**Última actualización**: Junio 2025
 
----
-
-**Consideraciones a futuro** En la intalacion de @koa/cors se detecto "3 low severity vulnerabilities"
-
----
-
-## Cumplimiento de directrices y requisitos de entregas
-
-### Entrega 1: Noción general y diseño
-- **Modelo de datos**: El proyecto implementa los modelos solicitados (User, Game, Card, DataGame, Request, Space) siguiendo el modelo entidad-relación propuesto en la entrega 1.
-- **Reglas del juego**: Se respeta la lógica de turnos, puntos, tipos de cartas y condición de victoria, tal como se describe en el enunciado.
-- **Estructura clara**: El backend está organizado en rutas, modelos y controladores, facilitando la mantenibilidad y expansión futura.
-
-### Entrega 2: Backend funcional y robusto
-- **API RESTful**: Todos los endpoints requeridos están implementados siguiendo buenas prácticas REST.
-- **Creación y gestión de usuarios y partidas**: Endpoints para crear usuarios, partidas, asignar cartas y consultar estado.
-- **Asignación aleatoria y justa de cartas**: Cada jugador recibe cartas aleatorias con un máximo de 5 puntos en total.
-- **Gestión de turnos y puntos**: El backend controla el turno activo, valida el uso de cartas y actualiza los puntos correctamente.
-- **Condición de victoria**: El sistema detecta y reporta al ganador cuando un jugador alcanza el puntaje objetivo (3 puntos para testeo, ajustable).
-- **Endpoints de estado y tablero**: Permiten consultar el estado actual de la partida, puntos, turno y cartas de cada jugador.
-- **Robustez y validaciones**: El backend valida turnos, puntos suficientes, existencia de usuarios/cartas/partidas y responde con mensajes claros de error.
-- **Testeo sencillo**: El flujo está pensado para ser probado fácilmente con Postman/curl, y el README incluye ejemplos listos para copiar y pegar.
-- **Preparado para expansión**: El modelo y la estructura permiten agregar lógica de tablero real, más tipos de cartas y reglas adicionales en el futuro.
-
-### Supuestos y simplificaciones
-- **Acierto automático**: Por la ausencia de frontend y lógica de tablero, el backend asume que toda jugada es correcta (acierto automático en el memorice), lo que permite testear la lógica de puntos y turnos sin interfaz gráfica.
-- **Sin lógica de empate ni finalización por falta de cartas**: El juego termina solo cuando un jugador alcanza el puntaje objetivo.
-- **Documentación exhaustiva**: Este README cubre todos los aspectos del backend, desde la estructura y reglas hasta ejemplos de uso y mock data.
-
-### Referencias a los enunciados
-- **Entrega 1**: Se siguió el modelo y las reglas propuestas en el PDF "Enunciado General Proyecto Semestre 2025-1" y "Entrega1_Memorice_Detallado".
-- **Entrega 2**: Se implementaron todos los requisitos funcionales y de robustez descritos en el PDF "Enunciado Entrega 2 2025-1".
-
-> Para más detalles, consultar los PDFs de enunciado y entregas incluidos en el repositorio.
+**Estado**: Sistema híbrido memorice + cartas de poder completamente funcional
