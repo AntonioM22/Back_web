@@ -23,7 +23,10 @@ module.exports = (sequelize, DataTypes) => {
             foreignKey: 'dataId',
             onDelete: 'CASCADE'
         });
-        Space.hasOne(models.Card);
+        Space.belongsTo(models.Card, {
+            foreignKey: 'cardId',
+            onDelete: 'CASCADE'
+        });
     };
     
     return Space;
