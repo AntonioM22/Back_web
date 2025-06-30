@@ -27,7 +27,8 @@ router.post('/login', async (ctx) => {
     const userData = {
     id: user.id,
     name: user.name,
-    email: user.email
+    email: user.email,
+    role: user.role
     };
 
     const token = jwt.sign(userData, SECRET, { expiresIn: '24h' });
