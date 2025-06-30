@@ -4,6 +4,11 @@ const serve = require('koa-static');
 const path = require('path');
 const db = require('./src/models');
 const bodyParser = require('koa-bodyparser');
+const runSeed = require('./src/seeders/adminSeed');
+
+(async () => {
+  await runSeed();
+})();
 
 require('dotenv').config();
 
