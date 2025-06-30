@@ -99,7 +99,7 @@ router.put('/user/:id', async (ctx) => {
 router.delete('/user/:id', async (ctx) => {
   try {
     const userId = ctx.params.id;
-    const user = await Game.findByPk(userId);
+    const user = await User.findByPk(userId);
 
     await user.destroy();
     ctx.body = { message: 'User deleted' };
