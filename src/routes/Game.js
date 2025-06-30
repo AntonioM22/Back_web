@@ -65,7 +65,10 @@ router.get('/game/:id', async (ctx) => {
         },
         {
           model: Card,
-          order: [['position_x', 'ASC'], ['position_y', 'ASC']]
+          include: {
+            model: Space,
+            attributes: ['coordinate_x', 'coordinate_y']
+          }
         }
       ]
     });
@@ -229,6 +232,7 @@ router.post('/accessgame', authMiddleware, async (ctx) => {
       });
 
       // Si ahora hay 2 jugadores, inicializar el tablero y cartas
+      console.log(`Jugadores actuales: ${updatedJugadores.length}`);
       if (updatedJugadores.length === 2) {
         await initializeGameBoard(game, dataGame, updatedJugadores);
       }
@@ -283,47 +287,46 @@ async function initializeGameBoard(game, dataGame, playerIds) {
   const shuffledImages = shuffleArray([...availableImages]);
   const selectedImages = shuffledImages.slice(0, pairsCount);
   
-  // Crear cartas de memoria para el tablero
-  const cardPromises = [];
-  
+  // Crear cartas por pareja
+  const memoryCardPromises = [];
+
   for (let pairId = 1; pairId <= pairsCount; pairId++) {
     const imageUrl = selectedImages[pairId - 1];
-    
-    // Crear el par de cartas con la misma imagen
     for (let i = 0; i < 2; i++) {
-      cardPromises.push(
+      memoryCardPromises.push(
         Card.create({
           name: `Par ${pairId}`,
           type: 'memoria',
           image: imageUrl,
           gameId: game.id,
-          pairId: pairId,
+          pairId,
           state: 'cubierta'
         })
       );
     }
   }
   
-  const memoryCards = await Promise.all(cardPromises);
+  const memoryCards = await Promise.all(memoryCardPromises);
   
   // Mezclar cartas y asignar posiciones
-  const shuffledCards = shuffleArray([...memoryCards]);
-  const positionPromises = [];
   
+  const shuffledCards = shuffleArray([...memoryCards]);
+
+  // Crear espacios (casillas) y asociarles cartas
   let index = 0;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      positionPromises.push(
-        shuffledCards[index].update({
-          position_x: x,
-          position_y: y
-        })
-      );
-      index++;
+      const space = await Space.create({
+        coordinate_x: x,
+        coordinate_y: y,
+        gameId: game.id,
+        dataId: dataGame.id
+      });
+
+      const card = shuffledCards[index++];
+      await card.update({ spaceId: space.id });
     }
   }
-  
-  await Promise.all(positionPromises);
 
   // Crear cartas de poder básicas para cada jugador
   const powerCardTypes = [
@@ -349,24 +352,6 @@ async function initializeGameBoard(game, dataGame, playerIds) {
   }
   
   await Promise.all(powerCardPromises);
-  
-  // Crear espacios del tablero
-  const spacePromises = [];
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const card = shuffledCards.find(c => c.position_x === x && c.position_y === y);
-      spacePromises.push(
-        Space.create({
-          coordinate_x: x,
-          coordinate_y: y,
-          cardId: card.id,
-          dataId: dataGame.id
-        })
-      );
-    }
-  }
-  
-  await Promise.all(spacePromises);
   
   console.log(`Tablero ${size}x${size} inicializado con ${pairsCount} parejas únicas`);
 }

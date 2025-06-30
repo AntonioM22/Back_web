@@ -10,8 +10,8 @@ require('dotenv').config();
 const cors = require('@koa/cors');
 
 app.use(cors({
-  // origin: '*',
-  origin: 'http://localhost:3000',
+  origin: '*',
+  //origin: 'http://localhost:3000',
   allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   credentials: true,
   allowHeaders: ['Content-Type', 'Authorization']

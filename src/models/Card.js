@@ -53,15 +53,14 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: true,
             comment: 'Para cartas de memoria: ID del par que forman'
         },
-        position_x: {
+        spaceId: {
             type: DataTypes.INTEGER,
             allowNull: true,
-            comment: 'Posición X en el tablero (solo para cartas de memoria)'
-        },
-        position_y: {
-            type: DataTypes.INTEGER,
-            allowNull: true,
-            comment: 'Posición Y en el tablero (solo para cartas de memoria)'
+            comment: 'ID del espacio donde se encuentra la carta',
+            references: {
+                model: 'Spaces',
+                key: 'id'
+            }
         }
     });
 
@@ -76,7 +75,7 @@ module.exports = (sequelize, DataTypes) => {
         });
         Card.belongsTo(models.Space, {
             foreignKey: 'spaceId',
-            allowNull: true
+            onDelete: 'CASCADE'
         })
     };
     

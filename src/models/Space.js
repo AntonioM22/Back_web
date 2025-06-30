@@ -8,7 +8,7 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.INTEGER,
             allowNull: true
             },
-        cardId: {
+        gameId: {
             type: DataTypes.INTEGER,
             allowNull: false
             },
@@ -23,9 +23,12 @@ module.exports = (sequelize, DataTypes) => {
             foreignKey: 'dataId',
             onDelete: 'CASCADE'
         });
-        Space.belongsTo(models.Card, {
-            foreignKey: 'cardId',
+        Space.belongsTo(models.Game, {
+            foreignKey: 'gameId',
             onDelete: 'CASCADE'
+        });
+        Space.hasOne(models.Card, { 
+            foreignKey: 'spaceId' 
         });
     };
     
