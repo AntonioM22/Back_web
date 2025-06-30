@@ -656,4 +656,19 @@ router.get('/game/:gameId/player/:userId/powercards', authMiddleware, async (ctx
   }
 });
 
+router.delete('/game/:id', async (ctx) => {
+  try {
+    const gameId = ctx.params.id;
+    const game = await Game.findByPk(gameId);
+
+    await game.destroy();
+    ctx.body = { message: 'Game deleted' };
+    ctx.status = 200;
+  } catch (error) {
+    console.error('Error:', error);
+    ctx.status = 500;
+    ctx.body = { message: 'Internal server error' };
+  }
+});
+
 module.exports = router;
