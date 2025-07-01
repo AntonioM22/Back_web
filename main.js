@@ -6,10 +6,6 @@ const db = require('./src/models');
 const bodyParser = require('koa-bodyparser');
 const runSeed = require('./src/seeders/adminSeed');
 
-(async () => {
-  await runSeed();
-})();
-
 require('dotenv').config();
 
 const cors = require('@koa/cors');
@@ -45,6 +41,10 @@ app.use(SpaceRoutes.routes()).use(SpaceRoutes.allowedMethods());
 
 const auth = require('./src/routes/auth');
 app.use(auth.routes()).use(auth.allowedMethods());
+
+(async () => {
+  await runSeed();
+})();
 
 const port = process.env.PORT || 3002;
 

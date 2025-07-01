@@ -1,4 +1,4 @@
-const { User } = require('../models'); // ajusta el path a tu modelo si es distinto
+const { User } = require('../models');
 
 async function runSeed() {
   const existingAdmin = await User.findOne({ where: { email: 'admin@admin.com' } });
