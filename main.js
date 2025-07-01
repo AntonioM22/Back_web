@@ -42,16 +42,14 @@ app.use(SpaceRoutes.routes()).use(SpaceRoutes.allowedMethods());
 const auth = require('./src/routes/auth');
 app.use(auth.routes()).use(auth.allowedMethods());
 
-(async () => {
-  await runSeed();
-})();
-
 const port = process.env.PORT || 3002;
 
-db.sequelize.sync().then(() => {
+db.sequelize.sync({ alter: true }).then(async () => {
+  await runSeed();
   app.listen(port, () => {
     console.log(`Server is running on port ${port}`);
     console.log('Database connection established');
+
   });
 }).catch((error) => {
   console.error('Unable to connect to the database:', error);
